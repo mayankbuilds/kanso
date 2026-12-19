@@ -19,8 +19,19 @@ import {
   computeCodingAnalytics,
 } from "@/lib/storage";
 import { getLocalDateString } from "@/lib/dateUtils";
+import { isNativePlatform } from "@/lib/native";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
+
+function getSyncApiBase(): string {
+  const configured = (process.env.NEXT_PUBLIC_SYNC_API_BASE || "").replace(
+    /\/+$/,
+    "",
+  );
+  if (configured) return configured;
+  if (isNativePlatform()) return "https://kanso-daily.vercel.app";
+  return "";
+}
 
 async function request<T>(endpoint: string, options?: RequestInit): Promise<T> {
   if (!API_BASE) {
@@ -125,7 +136,7 @@ export const api = {
         platform: data.platform,
         difficulty: data.difficulty,
         topic_tag: data.topic_tag,
-        solved_at: new Date().toISOString(),
+        solved_at: getLocalDateString(),
         created_at: new Date().toISOString(),
       };
       setLocal(STORAGE_KEYS.LOGS, [newLog, ...localLogs]);
@@ -181,6 +192,15 @@ export const api = {
     }
   },
 
+  restoreCodingLog: async (log: CodingLog): Promise<CodingLog> => {
+    const localLogs = getCodingLogs();
+    const exists = localLogs.some((l) => l.id === log.id);
+    if (!exists) {
+      setLocal(STORAGE_KEYS.LOGS, [log, ...localLogs]);
+    }
+    return log;
+  },
+
   deleteCodingLog: async (id: number): Promise<void> => {
     try {
       await request<void>(`/coding/logs/${id}`, { method: "DELETE" });
@@ -203,9 +223,10 @@ export const api = {
   },
 
   syncLeetCode: async (username: string): Promise<CodingSyncResult> => {
-    // Direct serverless route handler on Vercel / Next.js
+    // On Web/Vercel uses relative `/api/sync/leetcode`.
+    // On Capacitor Android uses NEXT_PUBLIC_SYNC_API_BASE (default: https://kanso-daily.vercel.app).
     const res = await fetch(
-      `/api/sync/leetcode?username=${encodeURIComponent(username)}`,
+      `${getSyncApiBase()}/api/sync/leetcode?username=${encodeURIComponent(username)}`,
     );
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
@@ -248,13 +269,13 @@ export const api = {
               ? new Date(sub.timestamp * 1000)
               : new Date();
             newLogs.push({
-              id: Date.now() + Math.random(),
+              id: Date.now() * 1000 + syncedCount,
               problem_title: sub.title,
               platform: "LeetCode",
               difficulty: diff,
               topic_tag: "LeetCode Sync",
               problem_url: sub.url,
-              solved_at: d.toISOString().slice(0, 10),
+              solved_at: getLocalDateString(d),
               created_at: new Date().toISOString(),
             });
           }
@@ -292,9 +313,10 @@ export const api = {
   },
 
   syncCodeforces: async (handle: string): Promise<CodingSyncResult> => {
-    // Direct serverless route handler on Vercel / Next.js
+    // On Web/Vercel uses relative `/api/sync/codeforces`.
+    // On Capacitor Android uses NEXT_PUBLIC_SYNC_API_BASE (default: https://kanso-daily.vercel.app).
     const res = await fetch(
-      `/api/sync/codeforces?handle=${encodeURIComponent(handle)}`,
+      `${getSyncApiBase()}/api/sync/codeforces?handle=${encodeURIComponent(handle)}`,
     );
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
@@ -323,7 +345,7 @@ export const api = {
               ? new Date(sub.timestamp * 1000)
               : new Date();
             newLogs.push({
-              id: Date.now() + Math.random(),
+              id: Date.now() * 1000 + syncedCount,
               problem_title: sub.title,
               platform: "Codeforces",
               difficulty: sub.difficulty,
@@ -507,11 +529,11 @@ export const api = {
         method: "POST",
         body: JSON.stringify(data),
       });
-      const sessions = getLocal<FocusSession[]>("kanso_sessions", []);
-      setLocal("kanso_sessions", [item, ...sessions]);
+      const sessions = getLocal<FocusSession[]>(STORAGE_KEYS.FOCUS_SESSIONS, []);
+      setLocal(STORAGE_KEYS.FOCUS_SESSIONS, [item, ...sessions]);
       return item;
     } catch {
-      const sessions = getLocal<FocusSession[]>("kanso_sessions", []);
+      const sessions = getLocal<FocusSession[]>(STORAGE_KEYS.FOCUS_SESSIONS, []);
       const newSession: FocusSession = {
         id: Date.now(),
         duration_seconds: data.duration_seconds,
@@ -520,7 +542,7 @@ export const api = {
         xp_earned: data.xp_earned || 50,
         completed_at: new Date().toISOString(),
       };
-      setLocal("kanso_sessions", [newSession, ...sessions]);
+      setLocal(STORAGE_KEYS.FOCUS_SESSIONS, [newSession, ...sessions]);
 
       // Central activity & streak evaluation
       recordUserActivity(data.xp_earned || 50);
@@ -532,11 +554,20 @@ export const api = {
   getFocusStats: async (days: number = 7): Promise<FocusStats> => {
     try {
       const data = await request<FocusStats>(`/focus/stats?days=${days}`);
-      setLocal("streakflow_cached_focus_stats", data);
+      setLocal(STORAGE_KEYS.CACHED_FOCUS_STATS, data);
       return data;
     } catch {
-      const sessions = getLocal<FocusSession[]>("streakflow_sessions", []);
-      const today = new Date().toISOString().slice(0, 10);
+      const kansoSessions = getLocal<FocusSession[]>(
+        STORAGE_KEYS.FOCUS_SESSIONS,
+        [],
+      );
+      const legacySessions =
+        kansoSessions.length === 0
+          ? getLocal<FocusSession[]>("streakflow_sessions", [])
+          : [];
+      const sessions =
+        kansoSessions.length > 0 ? kansoSessions : legacySessions;
+      const today = getLocalDateString();
 
       const total_seconds = sessions.reduce(
         (acc, s) => acc + (s.duration_seconds || 0),
@@ -556,7 +587,7 @@ export const api = {
       for (let i = days - 1; i >= 0; i--) {
         const d = new Date(now);
         d.setDate(d.getDate() - i);
-        const dStr = d.toISOString().slice(0, 10);
+        const dStr = getLocalDateString(d);
         const daySessions = sessions.filter((s) => s.target_date === dStr);
         const daySeconds = daySessions.reduce(
           (acc, s) => acc + (s.duration_seconds || 0),
@@ -733,7 +764,7 @@ export const api = {
     } catch {
       const raw = getLocal<UserStats>(STORAGE_KEYS.USER_STATS, {
         id: 1,
-        xp: 150,
+        xp: 0,
         level: 1,
         current_streak_days: 0,
         longest_streak_days: 0,

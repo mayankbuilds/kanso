@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { driveSync } from "@/lib/driveSync";
 import { api } from "@/lib/api";
+import { isNativePlatform } from "@/lib/native";
 import {
   STORAGE_KEYS,
   getLocal,
@@ -91,24 +92,34 @@ export default function SettingsView({ onResetComplete }: SettingsViewProps) {
       setIsSignedIn(driveSync.isAuthenticated());
     }
 
-    const checkGoogle = setInterval(() => {
-      if (typeof window !== "undefined" && window.google) {
-        driveSync.initTokenClient(() => {
-          setIsSignedIn(true);
-          setStatusMsg("Authenticated with Google Drive Private Vault.");
-          if (
-            localStorage.getItem(STORAGE_KEYS.DRIVE_AUTOSYNC) === "true" ||
-            localStorage.getItem("streakflow_drive_autosync") === "true"
-          ) {
-            driveSync.triggerAutoSync().then((ok) => {
-              if (ok) {
-                const now = new Date().toISOString();
-                setLastSyncedAt(now);
-                setStatusMsg("Auto-sync: Backup updated to Google Drive.");
-              }
-            });
+    const onDriveAuthSuccess = () => {
+      setIsSignedIn(true);
+      setStatusMsg("Authenticated with Google Drive Private Vault.");
+      if (
+        localStorage.getItem(STORAGE_KEYS.DRIVE_AUTOSYNC) === "true" ||
+        localStorage.getItem("streakflow_drive_autosync") === "true"
+      ) {
+        driveSync.triggerAutoSync().then((ok) => {
+          if (ok) {
+            const now = new Date().toISOString();
+            setLastSyncedAt(now);
+            setStatusMsg("Auto-sync: Backup updated to Google Drive.");
           }
         });
+      }
+    };
+
+    if (isNativePlatform()) {
+      driveSync.initTokenClient(onDriveAuthSuccess);
+    }
+
+    const checkGoogle = setInterval(() => {
+      if (isNativePlatform()) {
+        clearInterval(checkGoogle);
+        return;
+      }
+      if (typeof window !== "undefined" && window.google) {
+        driveSync.initTokenClient(onDriveAuthSuccess);
         clearInterval(checkGoogle);
       }
     }, 300);
@@ -218,7 +229,11 @@ export default function SettingsView({ onResetComplete }: SettingsViewProps) {
     setSoundEnabled(next);
     if (typeof window !== "undefined") {
       localStorage.setItem(STORAGE_KEYS.SOUND_ENABLED, String(next));
-      localStorage.setItem("streakflow_sound_enabled", String(next));
+      window.dispatchEvent(
+        new CustomEvent("kanso-preferences-changed", {
+          detail: { soundEnabled: next },
+        }),
+      );
     }
     if (next && typeof window !== "undefined") {
       try {
@@ -246,7 +261,15 @@ export default function SettingsView({ onResetComplete }: SettingsViewProps) {
     setDefaultDuration(mins);
     if (typeof window !== "undefined") {
       localStorage.setItem(STORAGE_KEYS.FOCUS_DURATION, mins);
-      localStorage.setItem("streakflow_focus_duration", mins);
+      localStorage.setItem(STORAGE_KEYS.CUSTOM_FOCUS_MINS, mins);
+      const parsed = parseInt(mins, 10);
+      if (!isNaN(parsed)) {
+        window.dispatchEvent(
+          new CustomEvent("kanso-preferences-changed", {
+            detail: { focusDuration: parsed },
+          }),
+        );
+      }
     }
   };
 
@@ -265,7 +288,6 @@ export default function SettingsView({ onResetComplete }: SettingsViewProps) {
     setDriveAutoSync(next);
     if (typeof window !== "undefined") {
       localStorage.setItem(STORAGE_KEYS.DRIVE_AUTOSYNC, String(next));
-      localStorage.setItem("streakflow_drive_autosync", String(next));
     }
     if (next) {
       if (driveSync.isAuthenticated()) {
@@ -481,9 +503,9 @@ export default function SettingsView({ onResetComplete }: SettingsViewProps) {
           </h3>
         </div>
 
-        <div className="bg-card border border-border rounded-2xl p-5 sm:p-6 space-y-5">
+        <div className="bg-card border border-border rounded-lg p-5 sm:p-6 space-y-5">
           <div className="flex items-start gap-3.5">
-            <div className="p-2.5 bg-accent-subtle border border-accent/30 text-accent rounded-xl shrink-0">
+            <div className="p-2.5 bg-accent-subtle border border-accent/30 text-accent rounded-md shrink-0">
               <HardDrive className="w-5 h-5" />
             </div>
             <div>
@@ -502,14 +524,14 @@ export default function SettingsView({ onResetComplete }: SettingsViewProps) {
 
           {/* Sync Conflict Notification */}
           {syncConflict && (
-            <div className="bg-amber-950/40 border border-amber-800/60 rounded-xl p-3.5 text-xs text-amber-300 space-y-2">
-              <div className="flex items-center gap-2 font-bold">
-                <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+            <div className="badge-medium border rounded-md p-3.5 text-xs space-y-2">
+              <div className="flex items-center gap-2 font-semibold">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
                 <span>Cloud Snapshot Is Newer</span>
               </div>
-              <p className="text-[11px] text-amber-200/90 leading-relaxed">
+              <p className="text-[11px] leading-relaxed">
                 A newer snapshot from{" "}
-                <span className="font-bold underline">
+                <span className="font-semibold underline">
                   {new Date(syncConflict.remoteSyncedAt).toLocaleString()}
                 </span>{" "}
                 was found in your Drive vault. Click &quot;Restore from Drive&quot; below
@@ -540,7 +562,7 @@ export default function SettingsView({ onResetComplete }: SettingsViewProps) {
             {!isSignedIn ? (
               <button
                 onClick={handleLogin}
-                className="w-full bg-card hover:bg-muted text-foreground text-xs py-2.5 px-4 rounded-xl border border-border transition flex items-center justify-center gap-2 cursor-pointer font-medium"
+                className="w-full bg-card hover:bg-muted text-foreground text-xs py-2.5 px-4 rounded-md border border-border transition flex items-center justify-center gap-2 cursor-pointer font-medium"
               >
                 <LogIn className="w-4 h-4 text-accent" /> Connect Google Drive
               </button>
@@ -549,7 +571,7 @@ export default function SettingsView({ onResetComplete }: SettingsViewProps) {
                 <button
                   onClick={handleSyncToDrive}
                   disabled={syncing}
-                  className="flex-1 bg-accent hover:bg-accent-hover disabled:opacity-50 text-accent-foreground text-xs font-medium py-2.5 px-4 rounded-xl transition flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+                  className="flex-1 bg-accent-primary hover:bg-accent-hover disabled:opacity-50 text-accent-foreground text-xs font-semibold py-2.5 px-4 rounded-md transition-colors flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <RefreshCw
                     className={`w-3.5 h-3.5 ${syncing ? "animate-spin" : ""}`}
@@ -560,7 +582,7 @@ export default function SettingsView({ onResetComplete }: SettingsViewProps) {
                 <button
                   onClick={handleRestoreFromDriveClick}
                   disabled={syncing}
-                  className="flex-1 bg-card hover:bg-muted disabled:opacity-50 text-foreground text-xs font-medium py-2.5 px-4 rounded-xl border border-border transition flex items-center justify-center gap-2 cursor-pointer"
+                  className="flex-1 bg-card hover:bg-muted disabled:opacity-50 text-foreground text-xs font-medium py-2.5 px-4 rounded-md border border-border transition flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <FileCheck className="w-3.5 h-3.5 text-accent" />
                   Restore from Drive
@@ -582,7 +604,7 @@ export default function SettingsView({ onResetComplete }: SettingsViewProps) {
             )}
 
             {!process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID && (
-              <div className="text-[11px] text-amber-400/90 bg-amber-950/30 border border-amber-800/40 p-2.5 rounded-xl">
+              <div className="text-[11px] badge-medium border p-2.5 rounded-md">
                 Google OAuth Client ID is not configured in{" "}
                 <code className="bg-surface px-1 py-0.5 rounded text-foreground border border-border-subtle font-mono">
                   .env.local
@@ -610,13 +632,13 @@ export default function SettingsView({ onResetComplete }: SettingsViewProps) {
             <div className="flex flex-col sm:flex-row gap-2.5">
               <button
                 onClick={handleExportJson}
-                className="flex-1 bg-card hover:bg-muted text-foreground text-xs font-medium py-2.5 px-4 rounded-xl border border-border transition flex items-center justify-center gap-2 cursor-pointer"
+                className="flex-1 bg-card hover:bg-muted text-foreground text-xs font-medium py-2.5 px-4 rounded-md border border-border transition flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5 text-accent" />
                 Export Backup (.json)
               </button>
 
-              <label className="flex-1 bg-card hover:bg-muted text-foreground text-xs font-medium py-2.5 px-4 rounded-xl border border-border transition flex items-center justify-center gap-2 cursor-pointer text-center">
+              <label className="flex-1 bg-card hover:bg-muted text-foreground text-xs font-medium py-2.5 px-4 rounded-md border border-border transition flex items-center justify-center gap-2 cursor-pointer text-center">
                 <Upload className="w-3.5 h-3.5 text-accent" />
                 <span>Import from File (.json)</span>
                 <input
@@ -631,7 +653,7 @@ export default function SettingsView({ onResetComplete }: SettingsViewProps) {
           </div>
 
           {statusMsg && (
-            <div className="text-xs text-accent bg-accent-subtle border border-accent/40 p-3 rounded-xl flex items-center gap-2">
+            <div className="text-xs text-accent bg-accent-subtle border border-accent/40 p-3 rounded-md flex items-center gap-2">
               <Check className="w-4 h-4 text-accent shrink-0" />
               <span>{statusMsg}</span>
             </div>
@@ -641,8 +663,11 @@ export default function SettingsView({ onResetComplete }: SettingsViewProps) {
 
       {/* PRE-RESTORE COMPARISON & PREVIEW MODAL */}
       {pendingSnapshot && comparison && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs font-mono animate-in fade-in duration-200">
-          <div className="max-w-xl w-full bg-card border border-border rounded-2xl p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 font-mono"
+          style={{ backgroundColor: "var(--overlay-bg)" }}
+        >
+          <div className="max-w-xl w-full bg-card border border-border-strong rounded-lg p-5 space-y-5 max-h-[90vh] overflow-y-auto scrollbar-thin">
             {/* Modal Header */}
             <div className="flex items-start justify-between border-b border-border pb-3">
               <div>
@@ -666,7 +691,7 @@ export default function SettingsView({ onResetComplete }: SettingsViewProps) {
             </div>
 
             {/* Timestamps & Revision Vector */}
-            <div className="grid grid-cols-2 gap-3 text-xs bg-muted/40 p-3 rounded-xl border border-border">
+            <div className="grid grid-cols-2 gap-3 text-xs bg-muted/40 p-3 rounded-md border border-border">
               <div>
                 <span className="text-[10px] text-muted-foreground block uppercase font-bold">
                   Backup Timestamp
@@ -695,12 +720,12 @@ export default function SettingsView({ onResetComplete }: SettingsViewProps) {
 
             {/* Conflict Warning or Success Tag */}
             {comparison.hasConflict && (
-              <div className="p-3 bg-amber-950/40 border border-amber-800/60 rounded-xl text-xs text-amber-300 space-y-1">
-                <span className="font-bold flex items-center gap-1.5">
-                  <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />
+              <div className="p-3 badge-medium border rounded-md text-xs space-y-1">
+                <span className="font-semibold flex items-center gap-1.5">
+                  <AlertTriangle className="w-3.5 h-3.5" />
                   Local Changes Warning
                 </span>
-                <p className="text-[11px] text-amber-200/90 leading-relaxed">
+                <p className="text-[11px] leading-relaxed">
                   Your local state has newer records than this backup.
                   Restoring will replace those local changes. A safety rollback
                   snapshot will be preserved.
@@ -709,7 +734,7 @@ export default function SettingsView({ onResetComplete }: SettingsViewProps) {
             )}
 
             {comparison.isRemoteNewer && !comparison.hasConflict && (
-              <div className="p-2.5 bg-accent-subtle border border-accent/40 rounded-xl text-xs text-accent flex items-center gap-2">
+              <div className="p-2.5 bg-accent-subtle border border-accent/40 rounded-md text-xs text-accent flex items-center gap-2">
                 <Check className="w-4 h-4 text-accent shrink-0" />
                 <span>
                   This backup is newer than your current local storage state.
@@ -723,7 +748,7 @@ export default function SettingsView({ onResetComplete }: SettingsViewProps) {
                 Item Count Comparison
               </span>
 
-              <div className="divide-y divide-border border border-border rounded-xl overflow-hidden text-xs">
+              <div className="divide-y divide-border border border-border rounded-md overflow-hidden text-xs">
                 <div className="grid grid-cols-3 bg-muted/60 p-2.5 font-bold text-[11px] text-muted-foreground uppercase">
                   <span>Record Category</span>
                   <span className="text-center">Backup Item</span>
@@ -791,8 +816,8 @@ export default function SettingsView({ onResetComplete }: SettingsViewProps) {
             </div>
 
             {restoreError && (
-              <div className="text-xs text-rose-400 bg-rose-950/40 border border-rose-800/60 p-3 rounded-xl flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+              <div className="text-xs badge-hard border p-3 rounded-md flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
                 <span>{restoreError}</span>
               </div>
             )}
@@ -802,7 +827,7 @@ export default function SettingsView({ onResetComplete }: SettingsViewProps) {
               <button
                 type="button"
                 onClick={handleExportJson}
-                className="py-2.5 px-3 bg-card hover:bg-muted border border-border text-foreground rounded-xl text-xs font-medium transition cursor-pointer flex items-center justify-center gap-1.5"
+                className="py-2.5 px-3 bg-card hover:bg-muted border border-border text-foreground rounded-md text-xs font-medium transition cursor-pointer flex items-center justify-center gap-1.5"
                 title="Download local state before applying"
               >
                 <Download className="w-3.5 h-3.5 text-accent" />
@@ -814,7 +839,7 @@ export default function SettingsView({ onResetComplete }: SettingsViewProps) {
                   type="button"
                   onClick={handleCancelRestore}
                   disabled={isRestoring}
-                  className="flex-1 py-2.5 px-4 bg-muted hover:bg-muted/80 text-foreground rounded-xl text-xs font-semibold transition cursor-pointer border border-border"
+                  className="flex-1 py-2.5 px-4 bg-muted hover:bg-muted/80 text-foreground rounded-md text-xs font-semibold transition cursor-pointer border border-border"
                 >
                   Cancel
                 </button>
@@ -823,7 +848,7 @@ export default function SettingsView({ onResetComplete }: SettingsViewProps) {
                   type="button"
                   onClick={handleConfirmRestore}
                   disabled={isRestoring}
-                  className="flex-1 py-2.5 px-4 bg-accent hover:bg-accent-hover text-accent-foreground rounded-xl text-xs font-medium transition cursor-pointer flex items-center justify-center gap-2 shadow-xs"
+                  className="flex-1 py-2.5 px-4 bg-accent-primary hover:bg-accent-hover text-accent-foreground rounded-md text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center gap-2"
                 >
                   {isRestoring ? (
                     <>
@@ -849,7 +874,7 @@ export default function SettingsView({ onResetComplete }: SettingsViewProps) {
           </h3>
         </div>
 
-        <div className="bg-card border border-border rounded-2xl p-5 space-y-4 font-mono">
+        <div className="bg-card border border-border rounded-lg p-5 space-y-4 font-mono">
           {/* Sound Effects Toggle */}
           <div className="flex items-center justify-between text-xs">
             <div>
@@ -867,7 +892,7 @@ export default function SettingsView({ onResetComplete }: SettingsViewProps) {
             </div>
             <button
               onClick={toggleSound}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer border flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 rounded-md text-xs font-bold transition cursor-pointer border flex items-center gap-1.5 ${
                 soundEnabled
                   ? "bg-accent-subtle border-accent/40 text-accent"
                   : "bg-muted border-border text-muted-foreground hover:text-foreground"
@@ -888,7 +913,7 @@ export default function SettingsView({ onResetComplete }: SettingsViewProps) {
                 Standard Pomodoro work block duration
               </span>
             </div>
-            <div className="flex items-center gap-1.5 bg-muted/60 p-1 rounded-xl border border-border self-start sm:self-auto">
+            <div className="flex items-center gap-1.5 bg-muted/60 p-1 rounded-md border border-border self-start sm:self-auto">
               {[
                 { label: "15m Sprint", val: "15" },
                 { label: "25m Flow", val: "25" },
@@ -899,7 +924,7 @@ export default function SettingsView({ onResetComplete }: SettingsViewProps) {
                   onClick={() => handleSelectDuration(d.val)}
                   className={`px-2.5 py-1 rounded-lg text-[11px] transition cursor-pointer ${
                     defaultDuration === d.val
-                      ? "bg-card text-accent font-bold border border-border shadow-xs"
+                      ? "bg-card text-accent font-bold border border-border"
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
@@ -920,7 +945,7 @@ export default function SettingsView({ onResetComplete }: SettingsViewProps) {
                 Sumi (Dark), Washi (Light), or match System
               </span>
             </div>
-            <div className="flex items-center gap-1.5 bg-muted/60 p-1 rounded-xl border border-border self-start sm:self-auto">
+            <div className="flex items-center gap-1.5 bg-muted/60 p-1 rounded-md border border-border self-start sm:self-auto">
               {[
                 { id: "dark", label: "Sumi", icon: Moon },
                 { id: "light", label: "Washi", icon: Sun },
@@ -935,7 +960,7 @@ export default function SettingsView({ onResetComplete }: SettingsViewProps) {
                     onClick={() => handleSelectThemeMode(m.id as ThemeMode)}
                     className={`px-2.5 py-1 rounded-lg text-[11px] transition cursor-pointer flex items-center gap-1.5 ${
                       active
-                        ? "bg-card text-accent font-semibold border border-border shadow-xs"
+                        ? "bg-card text-accent font-semibold border border-border"
                         : "text-muted-foreground hover:text-foreground"
                     }`}
                   >
@@ -955,7 +980,7 @@ export default function SettingsView({ onResetComplete }: SettingsViewProps) {
                 Calm Accent Palette
               </span>
               <span className="text-[11px] text-muted-foreground mt-0.5 block">
-                Select your focus highlight: Pine, Ceramic, Sand, or Clay
+                Select your focus highlight: Amber, Pine, Ceramic, or Clay
               </span>
             </div>
             <div className="flex items-center gap-2">
@@ -997,7 +1022,7 @@ export default function SettingsView({ onResetComplete }: SettingsViewProps) {
             </div>
             <button
               onClick={toggleDriveAutoSync}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer border ${
+              className={`px-3 py-1.5 rounded-md text-xs font-bold transition cursor-pointer border ${
                 driveAutoSync
                   ? "bg-accent-subtle border-accent/40 text-accent"
                   : "bg-muted border-border text-muted-foreground hover:text-foreground"
@@ -1029,14 +1054,14 @@ export default function SettingsView({ onResetComplete }: SettingsViewProps) {
                 placeholder="LeetCode username (e.g. neal_wu)"
                 value={prefLcHandle}
                 onChange={(e) => setPrefLcHandle(e.target.value)}
-                className="bg-muted/40 border border-border rounded-xl px-3 py-2 text-foreground text-xs outline-none focus:border-accent"
+                className="bg-muted/40 border border-border rounded-md px-3 py-2 text-foreground text-xs outline-none focus:border-accent"
               />
               <input
                 type="text"
                 placeholder="Codeforces handle (e.g. tourist)"
                 value={prefCfHandle}
                 onChange={(e) => setPrefCfHandle(e.target.value)}
-                className="bg-muted/40 border border-border rounded-xl px-3 py-2 text-foreground text-xs outline-none focus:border-accent"
+                className="bg-muted/40 border border-border rounded-md px-3 py-2 text-foreground text-xs outline-none focus:border-accent"
               />
             </div>
             {handlesSyncResult && (
@@ -1048,7 +1073,7 @@ export default function SettingsView({ onResetComplete }: SettingsViewProps) {
             <button
               type="submit"
               disabled={syncingHandles}
-              className="w-full py-2 bg-card hover:bg-muted border border-border text-foreground rounded-xl text-xs font-bold transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
+              className="w-full py-2 bg-card hover:bg-muted border border-border text-foreground rounded-md text-xs font-bold transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
             >
               {syncingHandles ? (
                 <>
@@ -1065,20 +1090,20 @@ export default function SettingsView({ onResetComplete }: SettingsViewProps) {
 
       {/* SECTION 3: DANGER ZONE (RESET DATA) */}
       <div className="space-y-4">
-        <div className="flex items-center gap-2 pb-2 border-b border-rose-500/20">
-          <AlertTriangle className="w-4 h-4 text-rose-500" />
-          <h3 className="text-xs uppercase tracking-wider text-rose-500 font-bold">
+        <div className="flex items-center gap-2 pb-2 border-b border-hard-border">
+          <AlertTriangle className="w-4 h-4 text-hard-text" />
+          <h3 className="text-xs uppercase tracking-wider text-hard-text font-semibold">
             Danger Zone
           </h3>
         </div>
 
-        <div className="bg-rose-950/15 border border-rose-900/60 rounded-2xl p-5 sm:p-6 space-y-4">
+        <div className="bg-surface border border-hard-border rounded-lg p-5 space-y-4">
           <div className="flex items-start gap-3.5">
-            <div className="p-2.5 bg-rose-950/60 border border-rose-800 text-rose-400 rounded-xl shrink-0">
-              <ShieldAlert className="w-5 h-5" />
+            <div className="p-2 badge-hard border rounded-md shrink-0">
+              <ShieldAlert className="w-4 h-4" />
             </div>
             <div>
-              <h4 className="text-sm font-bold text-rose-400">
+              <h4 className="text-sm font-semibold text-hard-text">
                 Wipe All Saved User Data
               </h4>
               <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
@@ -1089,10 +1114,10 @@ export default function SettingsView({ onResetComplete }: SettingsViewProps) {
             </div>
           </div>
 
-          <div className="p-4 bg-card border border-rose-950 rounded-xl space-y-3">
+          <div className="p-4 bg-surface-muted border border-border-subtle rounded-md space-y-3">
             <label className="block text-xs text-foreground">
               To confirm, type{" "}
-              <span className="text-rose-400 font-bold select-all bg-rose-950/40 px-1.5 py-0.5 rounded border border-rose-900/50">
+              <span className="badge-hard font-semibold select-all px-1.5 py-0.5 rounded border">
                 {REQUIRED_CONFIRM_PHRASE}
               </span>{" "}
               below:
@@ -1102,18 +1127,19 @@ export default function SettingsView({ onResetComplete }: SettingsViewProps) {
               value={confirmText}
               onChange={(e) => setConfirmText(e.target.value)}
               placeholder='Type "DELETE ALL MY DATA"'
-              className="w-full bg-muted/50 border border-border focus:border-rose-500 text-foreground text-xs p-2.5 rounded-xl outline-none"
+              className="w-full bg-surface border border-border-subtle focus:border-hard-border text-foreground text-xs p-2.5 rounded-md outline-none"
             />
 
             <button
+              type="button"
               onClick={handleResetAllData}
               disabled={
                 confirmText.trim() !== REQUIRED_CONFIRM_PHRASE || isDeleting
               }
-              className={`w-full py-2.5 px-4 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer ${
+              className={`w-full py-2.5 px-4 rounded-md text-xs font-semibold transition-colors flex items-center justify-center gap-2 border ${
                 confirmText.trim() === REQUIRED_CONFIRM_PHRASE && !isDeleting
-                  ? "bg-rose-600 hover:bg-rose-500 text-white shadow-xs"
-                  : "bg-muted text-muted-foreground border border-border cursor-not-allowed opacity-60"
+                  ? "bg-hard-text text-background border-transparent hover:opacity-90 cursor-pointer"
+                  : "bg-surface text-muted-foreground border-border-subtle cursor-not-allowed"
               }`}
             >
               <Trash2 className="w-4 h-4" />
@@ -1123,13 +1149,13 @@ export default function SettingsView({ onResetComplete }: SettingsViewProps) {
             </button>
 
             {deleteSuccess && (
-              <div className="text-xs text-accent bg-accent-subtle border border-accent/40 p-2.5 rounded-lg text-center">
+              <div className="text-xs badge-easy border p-2.5 rounded-md text-center">
                 ✓ All user data successfully wiped. Refreshing dashboard...
               </div>
             )}
 
             {deleteError && (
-              <div className="text-xs text-rose-400 bg-rose-950/40 border border-rose-800/60 p-2.5 rounded-lg text-center">
+              <div className="text-xs badge-hard border p-2.5 rounded-md text-center">
                 {deleteError}
               </div>
             )}

@@ -17,9 +17,9 @@ import {
   X,
   CalendarDays,
 } from "lucide-react";
-import confetti from "canvas-confetti";
 import CalendarPicker from "@/components/ui/CalendarPicker";
 import MarkdownViewer from "@/components/ui/MarkdownViewer";
+import UndoToast from "@/components/ui/UndoToast";
 import {
   STORAGE_KEYS,
   getLocal,
@@ -78,6 +78,7 @@ export default function TasksAndNotes({
   >("Medium");
   const [newTaskDueDate, setNewTaskDueDate] = useState("");
   const [showAddTask, setShowAddTask] = useState(false);
+  const [deletedTask, setDeletedTask] = useState<BacklogTask | null>(null);
 
   // Notes & Daily Notes State
   const [notes, setNotes] = useState<QuickNote[]>([]);
@@ -179,7 +180,6 @@ export default function TasksAndNotes({
     const next = !target.isCompleted;
 
     if (next) {
-      confetti({ particleCount: 25, spread: 45, origin: { y: 0.7 } });
       recordUserActivity(15);
     } else {
       const stats = getUserStats();
@@ -201,13 +201,20 @@ export default function TasksAndNotes({
   };
 
   const handleDeleteTask = (id: string) => {
+    const target = tasks.find((t) => t.id === id);
     saveTasks(tasks.filter((t) => t.id !== id));
+    if (target) setDeletedTask(target);
+  };
+
+  const handleUndoDeleteTask = () => {
+    if (!deletedTask) return;
+    saveTasks([deletedTask, ...tasks]);
+    setDeletedTask(null);
   };
 
   const handlePromoteToFocus = async (task: BacklogTask) => {
     if (onPromoteToFocus) {
       await onPromoteToFocus(task.title);
-      confetti({ particleCount: 40, spread: 50, origin: { y: 0.6 } });
     }
   };
 
@@ -367,16 +374,16 @@ export default function TasksAndNotes({
   const priorityColor = (p: "High" | "Medium" | "Low") => {
     switch (p) {
       case "High":
-        return "text-rose-500 bg-rose-500/10 border-rose-500/30";
+        return "badge-hard";
       case "Medium":
-        return "text-amber-500 bg-amber-500/10 border-amber-500/30";
+        return "badge-medium";
       case "Low":
-        return "text-accent bg-accent-subtle border-accent/30";
+        return "badge-easy";
     }
   };
 
   return (
-    <div className="bg-surface border border-border-subtle rounded-2xl p-5 sm:p-6 flex flex-col h-full space-y-4 font-mono">
+    <div className="bg-surface border border-border-subtle rounded-lg p-5 sm:p-6 flex flex-col h-full space-y-4 font-mono">
       {/* Top Header & View Switcher */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border-subtle">
         <div className="flex items-center gap-2">
@@ -387,12 +394,12 @@ export default function TasksAndNotes({
         </div>
 
         {/* View Switcher Tabs */}
-        <div className="flex items-center gap-1.5 bg-surface-muted p-1 rounded-xl border border-border-subtle text-xs self-start sm:self-auto">
+        <div className="flex items-center gap-1.5 bg-surface-muted p-1 rounded-md border border-border-subtle text-xs self-start sm:self-auto">
           <button
             onClick={() => setActiveTab("tasks")}
             className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition cursor-pointer text-xs ${
               activeTab === "tasks"
-                ? "bg-surface-elevated text-accent font-medium border border-border-subtle shadow-xs"
+                ? "bg-surface-elevated text-accent font-medium border border-border-subtle"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -404,7 +411,7 @@ export default function TasksAndNotes({
             onClick={() => setActiveTab("notes")}
             className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition cursor-pointer text-xs ${
               activeTab === "notes"
-                ? "bg-surface-elevated text-accent font-medium border border-border-subtle shadow-xs"
+                ? "bg-surface-elevated text-accent font-medium border border-border-subtle"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -423,14 +430,14 @@ export default function TasksAndNotes({
           {/* Action & Filter Bar */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             {/* Filter Pill Tabs */}
-            <div className="flex items-center gap-1 text-[11px] bg-surface-muted p-1 rounded-xl border border-border-subtle self-start sm:self-auto">
+            <div className="flex items-center gap-1 text-[11px] bg-surface-muted p-1 rounded-md border border-border-subtle self-start sm:self-auto">
               {(["all", "active", "completed"] as const).map((filter) => (
                 <button
                   key={filter}
                   onClick={() => setTaskFilter(filter)}
                   className={`px-2.5 py-1 rounded-lg capitalize transition cursor-pointer ${
                     taskFilter === filter
-                      ? "bg-surface-elevated text-accent font-medium border border-border-subtle shadow-xs"
+                      ? "bg-surface-elevated text-accent font-medium border border-border-subtle"
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
@@ -442,7 +449,7 @@ export default function TasksAndNotes({
             {/* Add Task Button */}
             <button
               onClick={() => setShowAddTask(!showAddTask)}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-accent hover:bg-accent-hover text-accent-foreground text-xs font-medium transition cursor-pointer shadow-xs self-start sm:self-auto"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-accent-primary hover:bg-accent-hover text-accent-foreground text-xs font-medium transition cursor-pointer self-start sm:self-auto"
             >
               <Plus className="w-4 h-4" />
               <span>{showAddTask ? "Cancel" : "Add Task"}</span>
@@ -453,7 +460,7 @@ export default function TasksAndNotes({
           {showAddTask && (
             <form
               onSubmit={handleAddTask}
-              className="bg-surface-muted border border-border-subtle rounded-2xl p-4 sm:p-5 space-y-3 animate-in fade-in"
+              className="bg-surface-muted border border-border-subtle rounded-lg p-4 sm:p-5 space-y-3 animate-in fade-in"
             >
               <h4 className="text-xs uppercase text-accent font-semibold tracking-wider">
                 Create Backlog Task
@@ -464,7 +471,7 @@ export default function TasksAndNotes({
                 value={newTaskTitle}
                 onChange={(e) => setNewTaskTitle(e.target.value)}
                 required
-                className="w-full bg-surface border border-border-subtle rounded-xl px-3 py-2 text-xs text-foreground outline-none focus:border-accent"
+                className="w-full bg-surface border border-border-subtle rounded-md px-3 py-2 text-xs text-foreground outline-none focus:border-accent"
               />
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
@@ -475,7 +482,7 @@ export default function TasksAndNotes({
                   <select
                     value={newTaskCat}
                     onChange={(e) => setNewTaskCat(e.target.value)}
-                    className="w-full bg-surface border border-border-subtle rounded-xl px-3 py-2 text-xs text-foreground outline-none focus:border-accent cursor-pointer"
+                    className="w-full bg-surface border border-border-subtle rounded-md px-3 py-2 text-xs text-foreground outline-none focus:border-accent cursor-pointer"
                   >
                     {[
                       "General",
@@ -503,7 +510,7 @@ export default function TasksAndNotes({
                         e.target.value as "High" | "Medium" | "Low",
                       )
                     }
-                    className="w-full bg-surface border border-border-subtle rounded-xl px-3 py-2 text-xs text-foreground outline-none focus:border-accent cursor-pointer"
+                    className="w-full bg-surface border border-border-subtle rounded-md px-3 py-2 text-xs text-foreground outline-none focus:border-accent cursor-pointer"
                   >
                     <option value="High">High</option>
                     <option value="Medium">Medium</option>
@@ -527,13 +534,13 @@ export default function TasksAndNotes({
                 <button
                   type="button"
                   onClick={() => setShowAddTask(false)}
-                  className="px-3 py-1.5 bg-surface hover:bg-surface-elevated text-muted-foreground hover:text-foreground border border-border-subtle rounded-xl text-xs transition cursor-pointer"
+                  className="px-3 py-1.5 bg-surface hover:bg-surface-elevated text-muted-foreground hover:text-foreground border border-border-subtle rounded-md text-xs transition cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 bg-accent hover:bg-accent-hover text-accent-foreground font-medium rounded-xl text-xs transition cursor-pointer shadow-xs"
+                  className="px-4 py-1.5 bg-accent-primary hover:bg-accent-hover text-accent-foreground font-medium rounded-md text-xs transition cursor-pointer"
                 >
                   Save Task
                 </button>
@@ -543,7 +550,7 @@ export default function TasksAndNotes({
 
           {/* Task Items List */}
           {filteredTasks.length === 0 ? (
-            <div className="text-center py-12 bg-surface-muted border border-border-subtle rounded-2xl text-muted-foreground text-xs">
+            <div className="text-center py-12 bg-surface-muted border border-border-subtle rounded-lg text-muted-foreground text-xs">
               No tasks found in this view. Click &quot;Add Task&quot; to populate
               your backlog!
             </div>
@@ -552,7 +559,7 @@ export default function TasksAndNotes({
               {filteredTasks.map((t) => (
                 <div
                   key={t.id}
-                  className={`p-3 rounded-xl border flex items-center justify-between gap-3 transition-colors ${
+                  className={`p-3 rounded-md border flex items-center justify-between gap-3 transition-colors ${
                     t.isCompleted
                       ? "bg-surface-muted/60 border-border-subtle opacity-70"
                       : "bg-surface-elevated border-border-subtle hover:border-accent/40"
@@ -634,12 +641,12 @@ export default function TasksAndNotes({
           {/* Notes Top Bar & Scope Selector */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             {/* Scope Toggle: Date Notes vs All Notes */}
-            <div className="flex items-center gap-1.5 bg-surface-muted p-1 rounded-xl border border-border-subtle text-xs">
+            <div className="flex items-center gap-1.5 bg-surface-muted p-1 rounded-md border border-border-subtle text-xs">
               <button
                 onClick={() => setNoteScope("date")}
                 className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition cursor-pointer text-xs ${
                   noteScope === "date"
-                    ? "bg-surface-elevated text-accent font-medium border border-border-subtle shadow-xs"
+                    ? "bg-surface-elevated text-accent font-medium border border-border-subtle"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -653,7 +660,7 @@ export default function TasksAndNotes({
                 onClick={() => setNoteScope("all")}
                 className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition cursor-pointer text-xs ${
                   noteScope === "all"
-                    ? "bg-surface-elevated text-accent font-medium border border-border-subtle shadow-xs"
+                    ? "bg-surface-elevated text-accent font-medium border border-border-subtle"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -671,13 +678,13 @@ export default function TasksAndNotes({
                   placeholder="Search notes or tags..."
                   value={noteSearch}
                   onChange={(e) => setNoteSearch(e.target.value)}
-                  className="w-full bg-surface-muted border border-border-subtle rounded-xl pl-8 pr-3 py-1.5 text-xs text-foreground outline-none focus:border-accent placeholder:text-muted-foreground"
+                  className="w-full bg-surface-muted border border-border-subtle rounded-md pl-8 pr-3 py-1.5 text-xs text-foreground outline-none focus:border-accent placeholder:text-muted-foreground"
                 />
               </div>
 
               <button
                 onClick={() => setShowAddNote(!showAddNote)}
-                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-accent hover:bg-accent-hover text-accent-foreground text-xs font-medium transition cursor-pointer shadow-xs shrink-0"
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-accent-primary hover:bg-accent-hover text-accent-foreground text-xs font-medium transition cursor-pointer shrink-0"
               >
                 <Plus className="w-4 h-4" />
                 <span>{showAddNote ? "Cancel" : "New Note"}</span>
@@ -689,7 +696,7 @@ export default function TasksAndNotes({
           {showAddNote && (
             <form
               onSubmit={handleAddNote}
-              className="bg-surface-muted border border-border-subtle rounded-2xl p-4 sm:p-5 space-y-3 animate-in fade-in"
+              className="bg-surface-muted border border-border-subtle rounded-lg p-4 sm:p-5 space-y-3 animate-in fade-in"
             >
               <div className="flex items-center justify-between">
                 <h4 className="text-xs uppercase text-accent font-semibold tracking-wider">
@@ -709,7 +716,7 @@ export default function TasksAndNotes({
                 placeholder="Note Title (e.g., Daily Reflection, Bitmask DP Pattern)"
                 value={newNoteTitle}
                 onChange={(e) => setNewNoteTitle(e.target.value)}
-                className="w-full bg-surface border border-border-subtle rounded-xl px-3 py-2 text-xs text-foreground outline-none focus:border-accent"
+                className="w-full bg-surface border border-border-subtle rounded-md px-3 py-2 text-xs text-foreground outline-none focus:border-accent"
               />
 
               <textarea
@@ -718,7 +725,7 @@ export default function TasksAndNotes({
                 value={newNoteContent}
                 onChange={(e) => setNewNoteContent(e.target.value)}
                 required
-                className="w-full bg-surface border border-border-subtle rounded-xl px-3 py-2 text-xs font-mono text-foreground outline-none focus:border-accent resize-y"
+                className="w-full bg-surface border border-border-subtle rounded-md px-3 py-2 text-xs font-mono text-foreground outline-none focus:border-accent resize-y"
               />
 
               <input
@@ -726,20 +733,20 @@ export default function TasksAndNotes({
                 placeholder="Comma separated tags (e.g. daily, dsa, contest, idea)"
                 value={newNoteTags}
                 onChange={(e) => setNewNoteTags(e.target.value)}
-                className="w-full bg-surface border border-border-subtle rounded-xl px-3 py-2 text-xs text-foreground outline-none focus:border-accent"
+                className="w-full bg-surface border border-border-subtle rounded-md px-3 py-2 text-xs text-foreground outline-none focus:border-accent"
               />
 
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowAddNote(false)}
-                  className="px-3 py-1.5 bg-surface hover:bg-surface-elevated text-muted-foreground hover:text-foreground border border-border-subtle rounded-xl text-xs transition cursor-pointer"
+                  className="px-3 py-1.5 bg-surface hover:bg-surface-elevated text-muted-foreground hover:text-foreground border border-border-subtle rounded-md text-xs transition cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 bg-accent hover:bg-accent-hover text-accent-foreground font-medium rounded-xl text-xs transition cursor-pointer shadow-xs"
+                  className="px-4 py-1.5 bg-accent-primary hover:bg-accent-hover text-accent-foreground font-medium rounded-md text-xs transition cursor-pointer"
                 >
                   Save Note
                 </button>
@@ -749,7 +756,7 @@ export default function TasksAndNotes({
 
           {/* Notes Grid */}
           {filteredNotes.length === 0 ? (
-            <div className="text-center py-12 bg-surface-muted border border-border-subtle rounded-2xl text-muted-foreground text-xs space-y-1">
+            <div className="text-center py-12 bg-surface-muted border border-border-subtle rounded-lg text-muted-foreground text-xs space-y-1">
               <p>
                 {noteScope === "date"
                   ? `No notes for ${formatDisplayDate(currentDate)}.`
@@ -769,7 +776,7 @@ export default function TasksAndNotes({
                   return (
                     <div
                       key={n.id}
-                      className="p-4 rounded-2xl border border-accent bg-surface-elevated space-y-3"
+                      className="p-4 rounded-lg border border-accent bg-surface-elevated space-y-3"
                     >
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-semibold text-accent">
@@ -788,14 +795,14 @@ export default function TasksAndNotes({
                         value={editTitle}
                         onChange={(e) => setEditTitle(e.target.value)}
                         placeholder="Title"
-                        className="w-full bg-surface-muted border border-border-subtle rounded-xl px-3 py-1.5 text-xs text-foreground outline-none focus:border-accent"
+                        className="w-full bg-surface-muted border border-border-subtle rounded-md px-3 py-1.5 text-xs text-foreground outline-none focus:border-accent"
                       />
 
                       <textarea
                         rows={6}
                         value={editContent}
                         onChange={(e) => setEditContent(e.target.value)}
-                        className="w-full bg-surface-muted border border-border-subtle rounded-xl px-3 py-2 text-xs font-mono text-foreground outline-none focus:border-accent resize-y"
+                        className="w-full bg-surface-muted border border-border-subtle rounded-md px-3 py-2 text-xs font-mono text-foreground outline-none focus:border-accent resize-y"
                       />
 
                       <div className="grid grid-cols-2 gap-2">
@@ -809,7 +816,7 @@ export default function TasksAndNotes({
                           value={editTags}
                           onChange={(e) => setEditTags(e.target.value)}
                           placeholder="Tags"
-                          className="bg-surface-muted border border-border-subtle rounded-xl px-3 py-1.5 text-xs text-foreground outline-none focus:border-accent"
+                          className="bg-surface-muted border border-border-subtle rounded-md px-3 py-1.5 text-xs text-foreground outline-none focus:border-accent"
                         />
                       </div>
 
@@ -824,7 +831,7 @@ export default function TasksAndNotes({
                         <button
                           type="button"
                           onClick={() => handleSaveEditNote(n.id)}
-                          className="px-3.5 py-1 bg-accent hover:bg-accent-hover text-accent-foreground font-medium rounded-lg text-xs shadow-xs cursor-pointer"
+                          className="px-3.5 py-1 bg-accent-primary hover:bg-accent-hover text-accent-foreground font-medium rounded-lg text-xs cursor-pointer"
                         >
                           Save
                         </button>
@@ -836,9 +843,9 @@ export default function TasksAndNotes({
                 return (
                   <div
                     key={n.id}
-                    className={`p-4 rounded-2xl border flex flex-col justify-between transition-all ${
+                    className={`p-4 rounded-lg border flex flex-col justify-between transition-all ${
                       n.isPinned
-                        ? "bg-surface-elevated border-accent shadow-xs"
+                        ? "bg-surface-elevated border-accent"
                         : "bg-surface-elevated border-border-subtle hover:border-border-strong"
                     }`}
                   >
@@ -944,6 +951,14 @@ export default function TasksAndNotes({
             </div>
           )}
         </div>
+      )}
+
+      {deletedTask && (
+        <UndoToast
+          message={`Deleted task "${deletedTask.title}"`}
+          onUndo={handleUndoDeleteTask}
+          onDismiss={() => setDeletedTask(null)}
+        />
       )}
     </div>
   );

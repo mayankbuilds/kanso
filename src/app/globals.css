@@ -3,132 +3,127 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ==========================================================================
-   KANSO DESIGN SYSTEM — CENTRALIZED SEMANTIC TOKENS
-   Theme 1: Washi (Light) — Warm, soft paper background, clean white surfaces.
-   Theme 2: Sumi (Dark)  — Deep #090909 near-black, refined low-contrast surfaces.
+   KANSO DESIGN SYSTEM — MATTE MINIMALIST TOKENS
+   Light Mode: Crisp Paper (#F8F8F9 base, #FFFFFF surface, #18181B / #B45309)
+   Dark Mode:  Matte Obsidian (#0B0B0C base, #121214 surface, #D97706 amber)
+   Zero glows, zero drop-shadows, crisp 1px hairline borders.
    ========================================================================== */
 
 :root {
-  /* Default: Light Theme (Washi) */
-  --background: #f7f8fa;
-  --foreground: #18191b;
-  --surface: #ffffff;
-  --surface-muted: #f0f2f5;
-  --surface-elevated: #ffffff;
-  --surface-hover: #eef1f4;
-  --border-subtle: #e5e8ec;
-  --border-strong: #d2d6dc;
-  --text-primary: #18191b;
-  --text-secondary: #5c6370;
-  --text-tertiary: #8b929f;
+  color-scheme: light;
 
-  /* Accent: Pine (Light default) */
-  --theme-accent: #2d5a43;
-  --theme-accent-subtle: rgba(45, 90, 67, 0.08);
-  --theme-accent-border: rgba(45, 90, 67, 0.22);
-  --theme-accent-hover: #234734;
-  --theme-accent-foreground: #ffffff;
+  /* Surfaces & Base */
+  --background: #F8F8F9;
+  --foreground: #09090B;
+  --surface: #FFFFFF;
+  --surface-muted: #F4F4F5;
+  --surface-elevated: #F4F4F5;
+  --surface-hover: #F4F4F5;
+
+  /* Hairline Borders */
+  --border-subtle: #E4E4E7;
+  --border-strong: #D4D4D8;
+
+  /* Typography */
+  --text-primary: #09090B;
+  --text-secondary: #52525B;
+  --text-tertiary: #71717A;
+
+  /* Primary Action & Highlight Accents (Light: Charcoal button, Amber highlight) */
+  --theme-accent: #18181B;
+  --theme-accent-hover: #27272A;
+  --theme-accent-foreground: #FFFFFF;
+  --theme-accent-highlight: #B45309;
+  --theme-accent-subtle: #FEF3C7;
+  --theme-accent-border: #FDE68A;
+
+  /* Status Badges (Light — High Contrast, Flat) */
+  --badge-easy-bg: #DCFCE7;
+  --badge-easy-text: #166534;
+  --badge-easy-border: #BBF7D0;
+
+  --badge-medium-bg: #FEF3C7;
+  --badge-medium-text: #92400E;
+  --badge-medium-border: #FDE68A;
+
+  --badge-hard-bg: #FEE2E2;
+  --badge-hard-text: #991B1B;
+  --badge-hard-border: #FECACA;
+
+  /* Contribution Heatmap Scale (Light) */
+  --heatmap-0: #E4E4E7;
+  --heatmap-1: #FDE68A;
+  --heatmap-2: #F59E0B;
+  --heatmap-3: #B45309;
+  --heatmap-4: #78350F;
+
+  /* Modal Overlay Scrim */
+  --overlay-bg: rgba(9, 9, 11, 0.48);
+
+  /* Scrollbar */
+  --scrollbar-thumb: #D4D4D8;
+  --scrollbar-thumb-hover: #A1A1AA;
 }
 
 .dark,
 [data-theme="dark"] {
-  /* Dark Theme (Sumi) — Deep near-black #090909 */
-  --background: #090909;
-  --foreground: #ededed;
-  --surface: #101010;
-  --surface-muted: #151515;
-  --surface-elevated: #1a1a1a;
-  --surface-hover: #202020;
-  --border-subtle: #1f1f1f;
-  --border-strong: #2e2e2e;
-  --text-primary: #ededed;
-  --text-secondary: #a0a0a0;
-  --text-tertiary: #707070;
+  color-scheme: dark;
 
-  /* Accent: Pine (Dark default) */
-  --theme-accent: #4e9b74;
-  --theme-accent-subtle: rgba(78, 155, 116, 0.14);
-  --theme-accent-border: rgba(78, 155, 116, 0.28);
-  --theme-accent-hover: #5cb387;
-  --theme-accent-foreground: #090909;
-}
+  /* Surfaces & Base */
+  --background: #0B0B0C;
+  --foreground: #F4F4F5;
+  --surface: #121214;
+  --surface-muted: #161618;
+  --surface-elevated: #1A1A1D;
+  --surface-hover: #1A1A1D;
 
-/* ==========================================================================
-   RESTRAINED ACCENT PALETTES
-   Pine, Ceramic, Sand, Clay
-   ========================================================================== */
+  /* Hairline Borders */
+  --border-subtle: #242428;
+  --border-strong: #323238;
 
-/* Pine Accent */
-[data-accent="pine"] {
-  --theme-accent: #2d5a43;
-  --theme-accent-subtle: rgba(45, 90, 67, 0.08);
-  --theme-accent-border: rgba(45, 90, 67, 0.22);
-  --theme-accent-hover: #234734;
-  --theme-accent-foreground: #ffffff;
-}
-.dark[data-accent="pine"],
-[data-theme="dark"][data-accent="pine"] {
-  --theme-accent: #4e9b74;
-  --theme-accent-subtle: rgba(78, 155, 116, 0.14);
-  --theme-accent-border: rgba(78, 155, 116, 0.28);
-  --theme-accent-hover: #5cb387;
-  --theme-accent-foreground: #090909;
-}
+  /* Typography */
+  --text-primary: #F4F4F5;
+  --text-secondary: #A1A1AA;
+  --text-tertiary: #71717A;
 
-/* Ceramic Accent */
-[data-accent="ceramic"] {
-  --theme-accent: #2c6277;
-  --theme-accent-subtle: rgba(44, 98, 119, 0.08);
-  --theme-accent-border: rgba(44, 98, 119, 0.22);
-  --theme-accent-hover: #224e5f;
-  --theme-accent-foreground: #ffffff;
-}
-.dark[data-accent="ceramic"],
-[data-theme="dark"][data-accent="ceramic"] {
-  --theme-accent: #5299b5;
-  --theme-accent-subtle: rgba(82, 153, 181, 0.14);
-  --theme-accent-border: rgba(82, 153, 181, 0.28);
-  --theme-accent-hover: #63acd0;
-  --theme-accent-foreground: #090909;
-}
+  /* Primary Action & Highlight Accents (Dark: Matte Amber/Gold, NO glow) */
+  --theme-accent: #D97706;
+  --theme-accent-hover: #B45309;
+  --theme-accent-foreground: #09090B;
+  --theme-accent-highlight: #F59E0B;
+  --theme-accent-subtle: rgba(217, 119, 6, 0.14);
+  --theme-accent-border: rgba(217, 119, 6, 0.35);
 
-/* Sand Accent */
-[data-accent="sand"] {
-  --theme-accent: #826533;
-  --theme-accent-subtle: rgba(130, 101, 51, 0.08);
-  --theme-accent-border: rgba(130, 101, 51, 0.22);
-  --theme-accent-hover: #6d5429;
-  --theme-accent-foreground: #ffffff;
-}
-.dark[data-accent="sand"],
-[data-theme="dark"][data-accent="sand"] {
-  --theme-accent: #c4a56b;
-  --theme-accent-subtle: rgba(196, 165, 107, 0.14);
-  --theme-accent-border: rgba(196, 165, 107, 0.28);
-  --theme-accent-hover: #d2b781;
-  --theme-accent-foreground: #090909;
-}
+  /* Status Badges (Dark — Flat Tinted, Crisp Text, NO glow) */
+  --badge-easy-bg: #052E16;
+  --badge-easy-text: #4ADE80;
+  --badge-easy-border: #14532D;
 
-/* Clay Accent */
-[data-accent="clay"] {
-  --theme-accent: #8a493a;
-  --theme-accent-subtle: rgba(138, 73, 58, 0.08);
-  --theme-accent-border: rgba(138, 73, 58, 0.22);
-  --theme-accent-hover: #733c2f;
-  --theme-accent-foreground: #ffffff;
-}
-.dark[data-accent="clay"],
-[data-theme="dark"][data-accent="clay"] {
-  --theme-accent: #c2705e;
-  --theme-accent-subtle: rgba(194, 112, 94, 0.14);
-  --theme-accent-border: rgba(194, 112, 94, 0.28);
-  --theme-accent-hover: #ce8170;
-  --theme-accent-foreground: #090909;
+  --badge-medium-bg: #422006;
+  --badge-medium-text: #FBBF24;
+  --badge-medium-border: #713F12;
+
+  --badge-hard-bg: #450A0A;
+  --badge-hard-text: #F87171;
+  --badge-hard-border: #7F1D1D;
+
+  /* Contribution Heatmap Scale (Dark) */
+  --heatmap-0: #18181B;
+  --heatmap-1: #451A03;
+  --heatmap-2: #78350F;
+  --heatmap-3: #B45309;
+  --heatmap-4: #D97706;
+
+  /* Modal Overlay Scrim */
+  --overlay-bg: rgba(0, 0, 0, 0.75);
+
+  /* Scrollbar */
+  --scrollbar-thumb: #27272A;
+  --scrollbar-thumb-hover: #3F3F46;
 }
 
 /* ==========================================================================
-   TAILWIND INTEGRATION VIA @THEME INLINE
-   Maps semantic CSS variables to Tailwind utility classes
+   TAILWIND V4 @THEME INTEGRATION
    ========================================================================== */
 
 @theme inline {
@@ -148,84 +143,40 @@
   --color-muted-foreground: var(--text-secondary);
   --color-subtle-foreground: var(--text-tertiary);
 
-  --color-accent: var(--theme-accent);
+  --color-accent: var(--theme-accent-highlight);
+  --color-accent-primary: var(--theme-accent);
   --color-accent-subtle: var(--theme-accent-subtle);
   --color-accent-border: var(--theme-accent-border);
   --color-accent-hover: var(--theme-accent-hover);
   --color-accent-foreground: var(--theme-accent-foreground);
+
+  --color-easy-bg: var(--badge-easy-bg);
+  --color-easy-text: var(--badge-easy-text);
+  --color-easy-border: var(--badge-easy-border);
+
+  --color-medium-bg: var(--badge-medium-bg);
+  --color-medium-text: var(--badge-medium-text);
+  --color-medium-border: var(--badge-medium-border);
+
+  --color-hard-bg: var(--badge-hard-bg);
+  --color-hard-text: var(--badge-hard-text);
+  --color-hard-border: var(--badge-hard-border);
+
+  --color-overlay: var(--overlay-bg);
 
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
 /* ==========================================================================
-   BASE & FALLBACK SEMANTIC UTILITY CLASSES
-   Guarantees immediate clean resolution without brute-force overrides
+   BASE DOCUMENT & FORM ELEMENT STYLES
+   Ensures consistent matte styling & native control theming across modes
    ========================================================================== */
 
-.bg-background {
+html {
   background-color: var(--background);
-}
-
-.text-foreground {
   color: var(--foreground);
 }
-
-.bg-surface {
-  background-color: var(--surface);
-}
-
-.bg-surface-muted {
-  background-color: var(--surface-muted);
-}
-
-.bg-surface-elevated {
-  background-color: var(--surface-elevated);
-}
-
-.border-border-subtle {
-  border-color: var(--border-subtle);
-}
-
-.border-border-strong {
-  border-color: var(--border-strong);
-}
-
-.text-muted-foreground {
-  color: var(--text-secondary);
-}
-
-.text-subtle-foreground {
-  color: var(--text-tertiary);
-}
-
-.bg-accent {
-  background-color: var(--theme-accent);
-}
-
-.text-accent {
-  color: var(--theme-accent);
-}
-
-.bg-accent-subtle {
-  background-color: var(--theme-accent-subtle);
-}
-
-.border-accent {
-  border-color: var(--theme-accent-border);
-}
-
-.border-accent-border {
-  border-color: var(--theme-accent-border);
-}
-
-.text-accent-foreground {
-  color: var(--theme-accent-foreground);
-}
-
-/* ==========================================================================
-   DOCUMENT BODY & BASE STYLES
-   ========================================================================== */
 
 body {
   background-color: var(--background);
@@ -233,6 +184,30 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   overflow-x: hidden;
   transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+/* Native form controls inherit exact palette in both Light & Dark mode */
+select,
+input,
+textarea {
+  color-scheme: inherit;
+}
+
+select option {
+  background-color: var(--surface);
+  color: var(--foreground);
+}
+
+/* Consistent flat focus rings */
+:focus-visible {
+  outline: 2px solid var(--theme-accent-highlight);
+  outline-offset: 2px;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: none;
 }
 
 /* Custom Scrollbar Utilities */
@@ -245,7 +220,69 @@ body {
   scrollbar-width: none;
 }
 
-/* Standardized UI transitions */
-button, a {
-  transition: all 0.15s ease-in-out;
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+.scrollbar-thin::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb);
+  border-radius: 9999px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-thumb-hover);
+}
+
+/* Global subtle scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-thumb-hover);
+}
+
+/* Standardized flat button & link transitions */
+button,
+a {
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+}
+
+/* Status Badge Semantic Helpers */
+.badge-easy {
+  background-color: var(--badge-easy-bg);
+  color: var(--badge-easy-text);
+  border-color: var(--badge-easy-border);
+}
+
+.badge-medium {
+  background-color: var(--badge-medium-bg);
+  color: var(--badge-medium-text);
+  border-color: var(--badge-medium-border);
+}
+
+.badge-hard {
+  background-color: var(--badge-hard-bg);
+  color: var(--badge-hard-text);
+  border-color: var(--badge-hard-border);
 }

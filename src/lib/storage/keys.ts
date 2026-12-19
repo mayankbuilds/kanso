@@ -21,6 +21,9 @@ export const STORAGE_KEYS = {
   FOCUS_DURATION: "kanso_focus_duration",
   FOCUS_TOTAL_COMPLETED_MINS: "kanso_focus_total_completed_mins",
   FOCUS_TODAY_PREFIX: "kanso_focus_today_mins_",
+  FOCUS_SESSIONS: "kanso_sessions",
+  CACHED_FOCUS_STATS: "kanso_cached_focus_stats",
+  ACTIVE_FOCUS_TASK_ID: "kanso_active_focus_task_id",
 
   // Routines & categories
   CUSTOM_CATEGORIES: "kanso_custom_categories",

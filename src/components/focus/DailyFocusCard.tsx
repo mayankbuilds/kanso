@@ -31,7 +31,7 @@ export default function DailyFocusCard({
     setLoading(true);
     setError(null);
     try {
-      await onSave(slotNumber, inputValue);
+      await onSave(slotNumber, inputValue.trim());
       setInputValue("");
       setIsEditing(false);
     } catch (err) {
@@ -64,17 +64,17 @@ export default function DailyFocusCard({
 
   return (
     <div
-      className={`p-3.5 rounded-xl border transition-all ${
+      className={`p-3 rounded-md border transition-colors ${
         item?.is_completed
           ? "bg-surface-muted border-border-subtle text-muted-foreground"
           : item
-            ? "bg-surface border-border-subtle text-foreground shadow-xs"
+            ? "bg-surface border-border-subtle text-foreground"
             : "bg-surface-muted/50 border-dashed border-border-subtle text-muted-foreground hover:border-border-strong"
       }`}
     >
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2.5">
         {/* Priority Badge */}
-        <span className="font-mono text-xs font-bold text-accent bg-accent-subtle px-2 py-0.5 rounded border border-accent">
+        <span className="font-mono text-[11px] font-semibold text-accent bg-accent-subtle px-1.5 py-0.5 rounded border border-accent-border tabular-nums shrink-0">
           #{slotNumber}
         </span>
 
@@ -87,18 +87,19 @@ export default function DailyFocusCard({
                   ? "line-through text-muted-foreground"
                   : "text-foreground"
               }`}
+              title={item.title}
             >
               {item.title}
             </span>
 
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 shrink-0">
               <button
                 type="button"
                 onClick={() => {
                   setInputValue(item.title);
                   setIsEditing(true);
                 }}
-                className="p-1.5 text-muted-foreground hover:text-foreground rounded-lg hover:bg-surface-hover transition cursor-pointer"
+                className="p-1 text-muted-foreground hover:text-foreground rounded hover:bg-surface-hover transition-colors cursor-pointer"
                 title="Edit task"
               >
                 <Edit2 className="w-3.5 h-3.5" />
@@ -108,7 +109,7 @@ export default function DailyFocusCard({
                 type="button"
                 onClick={handleDelete}
                 disabled={loading}
-                className="p-1.5 text-muted-foreground hover:text-rose-500 rounded-lg hover:bg-surface-hover transition cursor-pointer"
+                className="p-1 text-muted-foreground hover:text-hard-text rounded hover:bg-hard-bg transition-colors cursor-pointer"
                 title="Clear slot"
               >
                 <Trash2 className="w-3.5 h-3.5" />
@@ -118,9 +119,9 @@ export default function DailyFocusCard({
                 type="button"
                 onClick={handleToggle}
                 disabled={loading}
-                className={`p-1.5 rounded-lg border transition cursor-pointer ${
+                className={`p-1 rounded border transition-colors cursor-pointer ${
                   item.is_completed
-                    ? "bg-accent-subtle border-accent text-accent"
+                    ? "bg-accent-subtle border-accent-border text-accent"
                     : "bg-surface-muted border-border-subtle text-muted-foreground hover:bg-surface-hover hover:text-foreground"
                 }`}
                 title={item.is_completed ? "Mark incomplete" : "Mark completed"}
@@ -137,7 +138,7 @@ export default function DailyFocusCard({
           /* Empty Slot Input Form */
           <form
             onSubmit={handleSubmit}
-            className="flex-1 flex items-center gap-2"
+            className="flex-1 flex items-center gap-2 min-w-0"
           >
             <input
               type="text"
@@ -145,13 +146,17 @@ export default function DailyFocusCard({
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
               disabled={loading}
-              className="flex-1 bg-transparent text-xs text-foreground placeholder-subtle-foreground focus:outline-hidden font-mono"
+              className="flex-1 min-w-0 bg-transparent text-xs text-foreground placeholder:text-muted-foreground focus:outline-none font-mono"
               autoFocus={isEditing}
             />
             <button
               type="submit"
               disabled={loading || !inputValue.trim()}
-              className="bg-accent hover:bg-accent-hover disabled:opacity-40 text-accent-foreground px-2.5 py-1 text-xs rounded-lg font-mono transition flex items-center gap-1 cursor-pointer"
+              className={`px-2 py-1 text-[11px] rounded font-mono font-medium transition-colors flex items-center gap-1 border shrink-0 ${
+                inputValue.trim() && !loading
+                  ? "bg-accent-primary hover:bg-accent-hover text-accent-foreground border-transparent cursor-pointer"
+                  : "bg-surface-muted text-muted-foreground border-border-subtle cursor-not-allowed"
+              }`}
             >
               {loading ? (
                 <Loader2 className="w-3 h-3 animate-spin" />
@@ -167,7 +172,7 @@ export default function DailyFocusCard({
               <button
                 type="button"
                 onClick={() => setIsEditing(false)}
-                className="text-xs text-muted-foreground hover:text-foreground px-1 cursor-pointer"
+                className="text-[11px] text-muted-foreground hover:text-foreground px-1 cursor-pointer"
               >
                 Cancel
               </button>
@@ -176,7 +181,7 @@ export default function DailyFocusCard({
         )}
       </div>
       {error && (
-        <p className="text-[10px] text-rose-500 mt-1.5 pl-8 font-mono">
+        <p className="text-[10px] text-hard-text mt-1.5 pl-8 font-mono">
           {error}
         </p>
       )}

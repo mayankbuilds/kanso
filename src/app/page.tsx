@@ -23,6 +23,7 @@ import AchievementsView from "@/components/stats/AchievementsView";
 import SettingsView from "@/components/settings/SettingsView";
 import TasksAndNotes from "@/components/tasks/TasksAndNotes";
 import CalendarPicker from "@/components/ui/CalendarPicker";
+import UndoToast from "@/components/ui/UndoToast";
 import { api } from "@/lib/api";
 import { driveSync } from "@/lib/driveSync";
 import { initKansoStorage, checkAndApplyRollover } from "@/lib/storage";
@@ -51,6 +52,10 @@ export default function Home() {
   const [focusTasks, setFocusTasks] = useState<DailyFocus[]>([]);
   const [routines, setRoutines] = useState<StudentRoutine[]>([]);
   const [isPomodoroFullscreen, setIsPomodoroFullscreen] = useState(false);
+  const [heatmapDateFilter, setHeatmapDateFilter] = useState<string | null>(
+    null,
+  );
+  const [deletedLog, setDeletedLog] = useState<CodingLog | null>(null);
   const [timerInfo, setTimerInfo] = useState<
     | {
         timeLeft: number;
@@ -149,7 +154,6 @@ export default function Home() {
     setHeatmapData(h);
     setRecentLogs(l);
     setStats(s);
-    confetti({ particleCount: 35, spread: 45, origin: { y: 0.8 } });
   };
 
   const handleSaveFocus = async (priority: number, title: string) => {
@@ -185,7 +189,6 @@ export default function Home() {
     }
     await api.setFocusSlot({ priority_order: targetSlot, title });
     setFocusTasks(await api.getTodayFocus());
-    confetti({ particleCount: 40, spread: 50, origin: { y: 0.7 } });
   };
 
   const handleToggleRoutine = async (id: number) => {
@@ -246,14 +249,23 @@ export default function Home() {
   };
 
   const handleDeleteLog = async (id: number) => {
+    const existing = recentLogs.find((l) => l.id === id) || null;
     await api.deleteCodingLog(id);
+    if (existing) setDeletedLog(existing);
+    await loadDashboard();
+  };
+
+  const handleUndoDeleteLog = async () => {
+    if (!deletedLog) return;
+    await api.restoreCodingLog(deletedLog);
+    setDeletedLog(null);
     await loadDashboard();
   };
 
   const totalSolved = heatmapData.reduce((acc, curr) => acc + curr.count, 0);
 
   return (
-    <main className="max-w-7xl mx-auto px-4 py-8 pb-32">
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 pb-28 md:pb-12">
       <Header
         stats={stats}
         onOpenPomodoro={() => {
@@ -263,8 +275,11 @@ export default function Home() {
         timerInfo={timerInfo}
       />
 
-      {/* Desktop Navigation Tabs */}
-      <div className="hidden md:flex items-center gap-2 mb-8 border-b border-border-subtle pb-3 overflow-x-auto scrollbar-none">
+      {/* Desktop Navigation Tabs — Crisp bottom indicator */}
+      <nav
+        aria-label="Primary"
+        className="hidden md:flex items-center gap-1 mb-6 border-b border-border-subtle overflow-x-auto scrollbar-none"
+      >
         {[
           { id: "arena", label: "Arena", icon: Terminal },
           { id: "focus", label: "Focus", icon: Timer },
@@ -277,40 +292,47 @@ export default function Home() {
           return (
             <button
               key={t.id}
+              type="button"
               onClick={() => setActiveTab(t.id as NavTab)}
-              className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-mono transition cursor-pointer whitespace-nowrap ${
+              aria-current={isActive ? "page" : undefined}
+              className={`relative flex items-center gap-2 px-3.5 py-2.5 text-xs font-mono transition-colors cursor-pointer whitespace-nowrap -mb-px border-b-2 ${
                 isActive
-                  ? "bg-surface-elevated text-accent font-bold border border-border-subtle shadow-xs"
-                  : "text-muted-foreground hover:text-foreground hover:bg-surface-hover"
+                  ? "border-accent text-foreground font-semibold"
+                  : "border-transparent text-muted-foreground hover:text-foreground hover:border-border-strong"
               }`}
             >
-              <Icon className="w-4 h-4" />
+              <Icon className={`w-3.5 h-3.5 ${isActive ? "text-accent" : ""}`} />
               {t.label}
             </button>
           );
         })}
-      </div>
+      </nav>
 
       {/* Dynamic Views */}
-      <div className="space-y-6">
+      <div className="space-y-4">
         {/* VIEW 1: THE ARENA */}
         <div
           className={
             activeTab === "arena"
-              ? "grid grid-cols-1 lg:grid-cols-12 gap-8"
+              ? "grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start"
               : "hidden"
           }
         >
-          <div className="lg:col-span-7 space-y-6">
-            <Heatmap data={heatmapData} />
+          <div className="lg:col-span-7 space-y-4 min-w-0">
+            <Heatmap
+              data={heatmapData}
+              onSelectDate={(date) => setHeatmapDateFilter(date)}
+            />
             <ProblemLogger onLog={handleLogProblem} />
           </div>
-          <div className="lg:col-span-5">
+          <div className="lg:col-span-5 min-w-0">
             <RecentLogs
               logs={recentLogs}
               onUpdateLog={handleUpdateLog}
               onDeleteLog={handleDeleteLog}
               onRefresh={loadDashboard}
+              dateFilter={heatmapDateFilter}
+              onClearDateFilter={() => setHeatmapDateFilter(null)}
             />
           </div>
         </div>
@@ -319,7 +341,7 @@ export default function Home() {
         <div
           className={
             activeTab === "focus"
-              ? "space-y-6 max-w-4xl mx-auto"
+              ? "space-y-4 max-w-4xl mx-auto"
               : isPomodoroFullscreen
                 ? "block"
                 : "hidden"
@@ -331,19 +353,21 @@ export default function Home() {
             onToggleFullscreen={setIsPomodoroFullscreen}
             onTimerUpdate={setTimerInfo}
             showInline={true}
+            isActiveTab={activeTab === "focus"}
+            focusTasks={focusTasks}
           />
 
           {activeTab === "focus" && (
-            <div className="bg-surface border border-border-subtle rounded-2xl p-5 font-mono text-xs text-muted-foreground flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xs">
+            <div className="bg-surface border border-border-subtle rounded-lg p-5 font-mono text-xs text-muted-foreground flex flex-col sm:flex-row items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                <div className="p-2.5 bg-accent-subtle border border-accent text-accent rounded-xl shrink-0">
-                  <Timer className="w-5 h-5" />
+                <div className="p-2 bg-surface-muted border border-border-subtle text-accent rounded-md shrink-0">
+                  <Timer className="w-4 h-4" />
                 </div>
                 <div>
-                  <span className="text-foreground font-bold block">
+                  <span className="text-foreground font-semibold block">
                     Deep Work Flow State & Focus Audio
                   </span>
-                  <span className="text-[11px] text-subtle-foreground">
+                  <span className="text-[11px] text-muted-foreground">
                     Use{" "}
                     <kbd className="px-1.5 py-0.5 bg-surface-muted border border-border-subtle rounded text-foreground">
                       Space
@@ -362,8 +386,9 @@ export default function Home() {
               </div>
 
               <button
+                type="button"
                 onClick={() => setIsPomodoroFullscreen(true)}
-                className="px-4 py-2 bg-accent hover:bg-accent-hover text-accent-foreground font-bold rounded-xl transition cursor-pointer shrink-0 shadow-xs"
+                className="px-4 py-2 bg-accent-primary hover:bg-accent-hover text-accent-foreground font-medium rounded-md transition-colors cursor-pointer shrink-0"
               >
                 Zen Fullscreen
               </button>
@@ -374,11 +399,11 @@ export default function Home() {
         {/* VIEW 3: UNIFIED PLAN HUB (Date Selector + Rule-of-3 + Timetable Schedule + Task Backlog + Daily Notes) */}
         <div
           className={
-            activeTab === "tasks" ? "space-y-6 max-w-7xl mx-auto" : "hidden"
+            activeTab === "tasks" ? "space-y-4 max-w-7xl mx-auto" : "hidden"
           }
         >
           {/* Plan Hub Shared Date Bar */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-surface-elevated border border-border-subtle rounded-2xl shadow-xs font-mono">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-3.5 bg-surface border border-border-subtle rounded-lg font-mono">
             <div className="flex items-center gap-2">
               <button
                 type="button"
@@ -387,7 +412,7 @@ export default function Home() {
                   d.setDate(d.getDate() - 1);
                   setSelectedDate(getLocalDateString(d));
                 }}
-                className="p-1.5 rounded-xl hover:bg-surface-hover text-muted-foreground hover:text-foreground transition cursor-pointer"
+                className="p-1.5 rounded-md hover:bg-surface-hover text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                 title="Previous Day"
               >
                 <ChevronLeft className="w-4 h-4" />
@@ -395,10 +420,10 @@ export default function Home() {
 
               <div className="flex items-center gap-2">
                 <Calendar className="w-4 h-4 text-accent" />
-                <span className="text-sm font-bold text-foreground">
+                <span className="text-sm font-semibold text-foreground">
                   {formatDisplayDate(selectedDate)}
                 </span>
-                <span className="text-xs text-subtle-foreground font-mono">
+                <span className="text-xs text-muted-foreground font-mono tabular-nums">
                   ({selectedDate})
                 </span>
               </div>
@@ -410,7 +435,7 @@ export default function Home() {
                   d.setDate(d.getDate() + 1);
                   setSelectedDate(getLocalDateString(d));
                 }}
-                className="p-1.5 rounded-xl hover:bg-surface-hover text-muted-foreground hover:text-foreground transition cursor-pointer"
+                className="p-1.5 rounded-md hover:bg-surface-hover text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                 title="Next Day"
               >
                 <ChevronRight className="w-4 h-4" />
@@ -422,7 +447,7 @@ export default function Home() {
                 <button
                   type="button"
                   onClick={() => setSelectedDate(getLocalDateString())}
-                  className="px-2.5 py-1 text-xs rounded-lg bg-surface-muted hover:bg-surface-hover text-muted-foreground hover:text-foreground transition cursor-pointer"
+                  className="px-2.5 py-1 text-xs rounded-md bg-surface-muted hover:bg-surface-hover border border-border-subtle text-foreground transition-colors cursor-pointer"
                 >
                   Today
                 </button>
@@ -445,7 +470,7 @@ export default function Home() {
           />
 
           {/* Symmetrical 2-Column Desktop Grid / Stacked Phone Layout */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
             <RoutineSection
               routines={routines}
               onToggle={handleToggleRoutine}
@@ -481,6 +506,14 @@ export default function Home() {
 
       {/* Mobile Bottom Navigation for PWA */}
       <MobileNav activeTab={activeTab} onTabChange={setActiveTab} />
+
+      {deletedLog && (
+        <UndoToast
+          message={`Deleted "${deletedLog.problem_title}"`}
+          onUndo={handleUndoDeleteLog}
+          onDismiss={() => setDeletedLog(null)}
+        />
+      )}
     </main>
   );
 }

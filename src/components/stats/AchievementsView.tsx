@@ -5,20 +5,11 @@ import confetti from "canvas-confetti";
 import {
   Award,
   Flame,
-  Shield,
-  Sparkles,
   Trophy,
-  Zap,
   BarChart2,
   Clock,
-  Code2,
   RefreshCw,
   CheckCircle2,
-  X,
-  Target,
-  Moon,
-  Crown,
-  Search,
 } from "lucide-react";
 import {
   UserStats,
@@ -27,7 +18,15 @@ import {
   CodingSyncResult,
 } from "@/types";
 import { api } from "@/lib/api";
+import { getLocalDateString } from "@/lib/dateUtils";
 import { STORAGE_KEYS, getLocal, setLocal } from "@/lib/storage";
+import {
+  BadgeItem,
+  buildBadges,
+  hasLateNightActivity,
+} from "./badgeUtils";
+import BadgeCelebrationModal from "./BadgeCelebrationModal";
+import AllBadgesModal from "./AllBadgesModal";
 
 interface Props {
   stats: UserStats | null;
@@ -35,16 +34,7 @@ interface Props {
   onRefreshDashboard?: () => Promise<void>;
 }
 
-export interface BadgeItem {
-  id: string;
-  title: string;
-  desc: string;
-  lore: string;
-  unlocked: boolean;
-  icon: React.ComponentType<{ className?: string }>;
-  tier: "Bronze" | "Silver" | "Gold" | "Platinum" | "Diamond" | "Mythic";
-  category: "DSA" | "Streak" | "Focus" | "Special";
-}
+export type { BadgeItem };
 
 export default function AchievementsView({
   stats,
@@ -130,7 +120,7 @@ export default function AchievementsView({
       if (savedLc) setLcUsername(savedLc);
       if (savedCf) setCfHandle(savedCf);
 
-      const todayStr = new Date().toISOString().slice(0, 10);
+      const todayStr = getLocalDateString();
       const rawToday =
         localStorage.getItem(`${STORAGE_KEYS.FOCUS_TODAY_PREFIX}${todayStr}`) ||
         localStorage.getItem(`streakflow_focus_mins_${todayStr}`) ||
@@ -178,7 +168,7 @@ export default function AchievementsView({
     const handleFocusCompleted = () => {
       loadStatsData();
       if (typeof window !== "undefined") {
-        const todayStr = new Date().toISOString().slice(0, 10);
+        const todayStr = getLocalDateString();
         const rawToday =
           localStorage.getItem(`${STORAGE_KEYS.FOCUS_TODAY_PREFIX}${todayStr}`) ||
           localStorage.getItem(`streakflow_focus_mins_${todayStr}`) ||
@@ -333,7 +323,6 @@ export default function AchievementsView({
           }),
         );
       }
-      confetti({ particleCount: 60, spread: 60, origin: { y: 0.6 } });
       await loadStatsData();
       if (onRefreshDashboard) await onRefreshDashboard();
     } catch (err: unknown) {
@@ -362,7 +351,6 @@ export default function AchievementsView({
           }),
         );
       }
-      confetti({ particleCount: 60, spread: 60, origin: { y: 0.6 } });
       await loadStatsData();
       if (onRefreshDashboard) await onRefreshDashboard();
     } catch (err: unknown) {
@@ -414,169 +402,26 @@ export default function AchievementsView({
     });
   };
 
-  // Expanded 15 Badges & Milestones
+  const hasNightOwl = useMemo(() => {
+    // Re-evaluate when problem count or focus sessions change
+    void totalSolved;
+    void focusStats?.total_sessions;
+    return hasLateNightActivity();
+  }, [totalSolved, focusStats?.total_sessions]);
+
   const badges: BadgeItem[] = useMemo(
-    () => [
-      {
-        id: "first_blood",
-        title: "First Blood",
-        desc: "Solve and record your first problem in the arena",
-        lore: "Every master was once a beginner who refused to quit.",
-        unlocked: totalSolved >= 1,
-        icon: Zap,
-        tier: "Bronze",
-        category: "DSA",
-      },
-      {
-        id: "decathlete",
-        title: "Decathlete",
-        desc: "Solve and record 10 coding problems",
-        lore: "Building the neural pathways of algorithmic intuition.",
-        unlocked: totalSolved >= 10,
-        icon: Target,
-        tier: "Bronze",
-        category: "DSA",
-      },
-      {
-        id: "half_century",
-        title: "Half Century",
-        desc: "Log 50 solved coding problems",
-        lore: "Consistency compounds into unbreakable confidence.",
-        unlocked: totalSolved >= 50,
-        icon: Trophy,
-        tier: "Silver",
-        category: "DSA",
-      },
-      {
-        id: "century",
-        title: "Centurion",
-        desc: "Log 100 solved problems in the ledger",
-        lore: "A monumental milestone reached only through relentless execution.",
-        unlocked: totalSolved >= 100,
-        icon: Crown,
-        tier: "Gold",
-        category: "DSA",
-      },
-      {
-        id: "grandmaster",
-        title: "Grandmaster Solver",
-        desc: "Accumulate 250 solved problems across platforms",
-        lore: "You navigate problem spaces like a seasoned cartographer.",
-        unlocked: totalSolved >= 250,
-        icon: Sparkles,
-        tier: "Diamond",
-        category: "DSA",
-      },
-      {
-        id: "streak_initiate",
-        title: "Consistency Initiate",
-        desc: "Maintain an active 3-day streak",
-        lore: "Momentum is starting to take over inertia.",
-        unlocked: streak >= 3,
-        icon: Flame,
-        tier: "Bronze",
-        category: "Streak",
-      },
-      {
-        id: "streak_warrior",
-        title: "Streak Warrior",
-        desc: "Maintain a 7-day consistency streak",
-        lore: "One full week without skipping a single day. Iron discipline.",
-        unlocked: streak >= 7,
-        icon: Flame,
-        tier: "Silver",
-        category: "Streak",
-      },
-      {
-        id: "unstoppable",
-        title: "Unstoppable Force",
-        desc: "Maintain a 30-day consistency streak",
-        lore: "Habit is now instinct. You are in the top 1% of dedicated builders.",
-        unlocked: streak >= 30,
-        icon: Flame,
-        tier: "Mythic",
-        category: "Streak",
-      },
-      {
-        id: "deep_focus_pioneer",
-        title: "Deep Focus Pioneer",
-        desc: "Complete your first Pomodoro deep work sprint",
-        lore: "Discipline is choosing what you want most over what you want now.",
-        unlocked: (focusStats?.total_sessions ?? 0) >= 1,
-        icon: Clock,
-        tier: "Bronze",
-        category: "Focus",
-      },
-      {
-        id: "zen_adept",
-        title: "Flow State Adept",
-        desc: "Complete at least 10 deep focus sprints",
-        lore: "Effortless concentration during extended coding sessions.",
-        unlocked: (focusStats?.total_sessions ?? 0) >= 10,
-        icon: Clock,
-        tier: "Silver",
-        category: "Focus",
-      },
-      {
-        id: "marathon_mindset",
-        title: "Marathon Mindset",
-        desc: "Complete 50 deep focus sprints (over 20+ hours)",
-        lore: "Deep work has become your unfair competitive advantage.",
-        unlocked: (focusStats?.total_sessions ?? 0) >= 50,
-        icon: Shield,
-        tier: "Platinum",
-        category: "Focus",
-      },
-      {
-        id: "level_five",
-        title: "Shield Bearer",
-        desc: "Reach Level 5 in execution hierarchy",
-        lore: "Ascending the ranks through proven consistency and XP.",
-        unlocked: level >= 5,
-        icon: Shield,
-        tier: "Silver",
-        category: "Special",
-      },
-      {
-        id: "level_ten",
-        title: "System Sovereign",
-        desc: "Reach Level 10 in execution hierarchy",
-        lore: "You command routines, focus, and algorithms with master precision.",
-        unlocked: level >= 10,
-        icon: Award,
-        tier: "Diamond",
-        category: "Special",
-      },
-      {
-        id: "dual_gladiator",
-        title: "Dual Gladiator",
-        desc: "Sync both LeetCode and Codeforces accounts",
-        lore: "Bridging the worlds of interview prep and competitive speed.",
-        unlocked: Boolean(
-          lcResult ||
-          (codingAnalytics?.platform_breakdown.some(
-            (p) => p.platform === "LeetCode",
-          ) &&
-            codingAnalytics?.platform_breakdown.some(
-              (p) => p.platform === "Codeforces",
-            )),
-        ),
-        icon: Code2,
-        tier: "Gold",
-        category: "Special",
-      },
-      {
-        id: "night_owl",
-        title: "Night Owl Architect",
-        desc: "Log a problem or focus sprint in the quiet late hours",
-        lore: "When the rest of the world is asleep, you are building.",
-        unlocked: totalSolved >= 3 || (focusStats?.total_sessions ?? 0) >= 3,
-        icon: Moon,
-        tier: "Silver",
-        category: "Special",
-      },
-    ],
-    [totalSolved, streak, focusStats, level, lcResult, codingAnalytics],
+    () =>
+      buildBadges({
+        totalSolved,
+        streak,
+        focusStats,
+        level,
+        lcResult,
+        cfResult,
+        codingAnalytics,
+        hasNightOwl,
+      }),
+    [totalSolved, streak, focusStats, level, lcResult, cfResult, codingAnalytics, hasNightOwl],
   );
 
   // Compute Logged Problems Breakdown (from user's timetable/arena logs)
@@ -597,19 +442,19 @@ export default function AchievementsView({
       {
         difficulty: "Easy",
         count: easyCount,
-        color: "#10b981",
+        color: "var(--badge-easy-text)",
         pct: classifiedSum > 0 ? Math.round((easyCount / sum) * 100) : 0,
       },
       {
         difficulty: "Medium",
         count: mediumCount,
-        color: "#f59e0b",
+        color: "var(--badge-medium-text)",
         pct: classifiedSum > 0 ? Math.round((mediumCount / sum) * 100) : 0,
       },
       {
         difficulty: "Hard",
         count: hardCount,
-        color: "#ef4444",
+        color: "var(--badge-hard-text)",
         pct: classifiedSum > 0 ? Math.round((hardCount / sum) * 100) : 0,
       },
     ];
@@ -670,19 +515,19 @@ export default function AchievementsView({
       {
         difficulty: "Easy",
         count: easyCount,
-        color: "#10b981",
+        color: "var(--badge-easy-text)",
         pct: easyCount > 0 ? Math.round((easyCount / sum) * 100) : 0,
       },
       {
         difficulty: "Medium",
         count: mediumCount,
-        color: "#f59e0b",
+        color: "var(--badge-medium-text)",
         pct: mediumCount > 0 ? Math.round((mediumCount / sum) * 100) : 0,
       },
       {
         difficulty: "Hard",
         count: hardCount,
-        color: "#ef4444",
+        color: "var(--badge-hard-text)",
         pct: hardCount > 0 ? Math.round((hardCount / sum) * 100) : 0,
       },
     ];
@@ -745,7 +590,7 @@ export default function AchievementsView({
   return (
     <div className="space-y-6 font-mono">
       {/* TOP BANNER: MILESTONES & PROGRESS */}
-      <div className="bg-surface border border-border-subtle rounded-2xl p-6 relative overflow-hidden">
+      <div className="bg-surface border border-border-subtle rounded-lg p-6 relative overflow-hidden">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
           <div>
             <span className="text-xs text-accent uppercase tracking-wider flex items-center gap-1.5 font-semibold">
@@ -789,7 +634,7 @@ export default function AchievementsView({
 
       {/* QUICK METRIC CARDS */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="bg-surface border border-border-subtle p-4 rounded-2xl">
+        <div className="bg-surface border border-border-subtle p-4 rounded-lg">
           <span className="text-[10px] uppercase text-muted-foreground block font-semibold tracking-wider">
             Total Solved
           </span>
@@ -799,7 +644,7 @@ export default function AchievementsView({
           <span className="text-[10px] text-muted-foreground">DSA Problems</span>
         </div>
 
-        <div className="bg-surface border border-border-subtle p-4 rounded-2xl">
+        <div className="bg-surface border border-border-subtle p-4 rounded-lg">
           <span className="text-[10px] uppercase text-muted-foreground block font-semibold tracking-wider">
             Focus Time
           </span>
@@ -829,7 +674,7 @@ export default function AchievementsView({
           </span>
         </div>
 
-        <div className="bg-surface border border-border-subtle p-4 rounded-2xl">
+        <div className="bg-surface border border-border-subtle p-4 rounded-lg">
           <span className="text-[10px] uppercase text-muted-foreground block font-semibold tracking-wider">
             Active Streak
           </span>
@@ -840,7 +685,7 @@ export default function AchievementsView({
           <span className="text-[10px] text-muted-foreground">Consistency Ledger</span>
         </div>
 
-        <div className="bg-surface border border-border-subtle p-4 rounded-2xl">
+        <div className="bg-surface border border-border-subtle p-4 rounded-lg">
           <span className="text-[10px] uppercase text-muted-foreground block font-semibold tracking-wider">
             Longest Streak
           </span>
@@ -852,7 +697,7 @@ export default function AchievementsView({
       </div>
 
       {/* 1-CLICK PROFILE AUTO-SYNC SECTION */}
-      <div className="bg-surface border border-border-subtle rounded-2xl p-5 sm:p-6 space-y-4">
+      <div className="bg-surface border border-border-subtle rounded-lg p-5 sm:p-6 space-y-4">
         <div className="flex items-center justify-between">
           <div>
             <h3 className="text-sm font-semibold uppercase tracking-wider text-foreground flex items-center gap-2">
@@ -873,7 +718,7 @@ export default function AchievementsView({
           {/* LeetCode Sync Card */}
           <form
             onSubmit={handleSyncLeetCode}
-            className="p-4 bg-surface-muted border border-border-subtle rounded-xl space-y-3"
+            className="p-4 bg-surface-muted border border-border-subtle rounded-md space-y-3"
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 font-medium text-xs text-foreground">
@@ -898,7 +743,7 @@ export default function AchievementsView({
               <button
                 type="submit"
                 disabled={syncingLc}
-                className="px-3 py-1.5 bg-accent hover:bg-accent-hover text-accent-foreground font-medium text-xs rounded-lg transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shadow-xs"
+                className="px-3 py-1.5 bg-accent-primary hover:bg-accent-hover text-accent-foreground font-medium text-xs rounded-lg transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 {syncingLc ? (
                   <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -943,7 +788,7 @@ export default function AchievementsView({
           {/* Codeforces Sync Card */}
           <form
             onSubmit={handleSyncCodeforces}
-            className="p-4 bg-surface-muted border border-border-subtle rounded-xl space-y-3"
+            className="p-4 bg-surface-muted border border-border-subtle rounded-md space-y-3"
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 font-medium text-xs text-foreground">
@@ -968,7 +813,7 @@ export default function AchievementsView({
               <button
                 type="submit"
                 disabled={syncingCf}
-                className="px-3 py-1.5 bg-accent hover:bg-accent-hover text-accent-foreground font-medium text-xs rounded-lg transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shadow-xs"
+                className="px-3 py-1.5 bg-accent-primary hover:bg-accent-hover text-accent-foreground font-medium text-xs rounded-lg transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 {syncingCf ? (
                   <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -1010,7 +855,7 @@ export default function AchievementsView({
       {/* CHARTS GRID: FOCUS TRENDS & PLATFORM / DIFFICULTY BREAKDOWN */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
         {/* CHART 1: Focus Time Trend (Last 7 Days) */}
-        <div className="md:col-span-6 bg-surface border border-border-subtle rounded-2xl p-5 flex flex-col justify-between">
+        <div className="md:col-span-6 bg-surface border border-border-subtle rounded-lg p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between pb-3 border-b border-border-subtle">
             <div>
               <h3 className="text-sm font-semibold uppercase tracking-wider text-foreground flex items-center gap-2">
@@ -1031,20 +876,28 @@ export default function AchievementsView({
 
           {/* SVG Bar Chart */}
           <div className="h-44 w-full flex items-end justify-between gap-2 pt-4 px-2">
-            {(focusStats?.daily_stats || []).map((day) => {
+            {(focusStats?.daily_stats || []).map((day, idx, arr) => {
               const heightPercent = Math.max(
                 Math.round((day.focus_minutes / maxFocusMinutes) * 100),
                 day.focus_minutes > 0 ? 10 : 4,
               );
               const dayLabel = day.date.slice(5);
+              const tooltipPos =
+                idx === 0
+                  ? "left-0"
+                  : idx === arr.length - 1
+                    ? "right-0"
+                    : "left-1/2 -translate-x-1/2";
 
               return (
                 <div
                   key={day.date}
                   className="flex-1 flex flex-col items-center gap-2 group relative"
                 >
-                  <div className="absolute -top-9 opacity-0 group-hover:opacity-100 transition-opacity bg-surface-elevated border border-border-subtle text-foreground text-[10px] px-2 py-0.5 rounded shadow-lg pointer-events-none z-20 whitespace-nowrap">
-                    {day.focus_minutes} mins ({day.sessions_count} sprints)
+                  <div
+                    className={`absolute -top-8 ${tooltipPos} opacity-0 group-hover:opacity-100 transition-opacity bg-surface-elevated border border-border-strong text-foreground text-[10px] px-2 py-0.5 rounded pointer-events-none z-20 whitespace-nowrap tabular-nums`}
+                  >
+                    {day.focus_minutes}m ({day.sessions_count})
                   </div>
 
                   <div className="w-full bg-surface-muted rounded-t-lg h-32 flex items-end p-1">
@@ -1066,7 +919,7 @@ export default function AchievementsView({
         </div>
 
         {/* CHART 2: Symmetrical Platform & Difficulty Breakdown with Dual View */}
-        <div className="md:col-span-6 bg-surface border border-border-subtle rounded-2xl p-5 flex flex-col justify-between space-y-4">
+        <div className="md:col-span-6 bg-surface border border-border-subtle rounded-lg p-5 flex flex-col justify-between space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
             <div>
               <h3 className="text-sm font-semibold uppercase tracking-wider text-foreground flex items-center gap-2">
@@ -1081,13 +934,13 @@ export default function AchievementsView({
             </div>
 
             {/* View Switcher Pill */}
-            <div className="flex items-center gap-1 bg-surface-muted p-1 rounded-xl border border-border-subtle self-start sm:self-auto">
+            <div className="flex items-center gap-1 bg-surface-muted p-1 rounded-md border border-border-subtle self-start sm:self-auto">
               <button
                 type="button"
                 onClick={() => setBreakdownView("logged")}
                 className={`text-[10px] font-mono font-medium px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
                   breakdownView === "logged"
-                    ? "bg-surface-elevated text-accent shadow-xs border border-border-subtle"
+                    ? "bg-surface-elevated text-accent border border-border-subtle"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -1098,7 +951,7 @@ export default function AchievementsView({
                 onClick={() => setBreakdownView("profiles")}
                 className={`text-[10px] font-mono font-medium px-2.5 py-1 rounded-lg transition-all cursor-pointer flex items-center gap-1 ${
                   breakdownView === "profiles"
-                    ? "bg-surface-elevated text-accent shadow-xs border border-border-subtle"
+                    ? "bg-surface-elevated text-accent border border-border-subtle"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -1113,7 +966,7 @@ export default function AchievementsView({
               {/* Symmetrical Platform Cards */}
               <div className="grid grid-cols-2 gap-2.5">
                 {/* LeetCode Card */}
-                <div className="p-3 bg-surface-muted border border-border-subtle rounded-xl space-y-2">
+                <div className="p-3 bg-surface-muted border border-border-subtle rounded-md space-y-2">
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-foreground font-medium flex items-center gap-1.5">
                       <span className="w-2 h-2 rounded-full bg-accent" />{" "}
@@ -1136,7 +989,7 @@ export default function AchievementsView({
                 </div>
 
                 {/* Codeforces Card */}
-                <div className="p-3 bg-surface-muted border border-border-subtle rounded-xl space-y-2">
+                <div className="p-3 bg-surface-muted border border-border-subtle rounded-md space-y-2">
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-foreground font-medium flex items-center gap-1.5">
                       <span className="w-2 h-2 rounded-full bg-accent" />{" "}
@@ -1176,7 +1029,7 @@ export default function AchievementsView({
                   {loggedDifficulties.map((d) => (
                     <div
                       key={d.difficulty}
-                      className="p-2.5 rounded-xl bg-surface-muted border border-border-subtle flex flex-col justify-between"
+                      className="p-2.5 rounded-md bg-surface-muted border border-border-subtle flex flex-col justify-between"
                     >
                       <span
                         className="font-bold text-[11px] block"
@@ -1219,7 +1072,7 @@ export default function AchievementsView({
               {/* Symmetrical Profile Cards */}
               <div className="grid grid-cols-2 gap-2.5">
                 {/* LeetCode Profile Card */}
-                <div className="p-3 bg-surface-muted border border-border-subtle rounded-xl space-y-2">
+                <div className="p-3 bg-surface-muted border border-border-subtle rounded-md space-y-2">
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-foreground font-medium flex items-center gap-1.5">
                       <span className="w-2 h-2 rounded-full bg-accent" />{" "}
@@ -1245,7 +1098,7 @@ export default function AchievementsView({
                 </div>
 
                 {/* Codeforces Profile Card */}
-                <div className="p-3 bg-surface-muted border border-border-subtle rounded-xl space-y-2">
+                <div className="p-3 bg-surface-muted border border-border-subtle rounded-md space-y-2">
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-foreground font-medium flex items-center gap-1.5">
                       <span className="w-2 h-2 rounded-full bg-accent" />{" "}
@@ -1289,7 +1142,7 @@ export default function AchievementsView({
                   {profileDifficulties.map((d) => (
                     <div
                       key={d.difficulty}
-                      className="p-2.5 rounded-xl bg-surface-muted border border-border-subtle flex flex-col justify-between"
+                      className="p-2.5 rounded-md bg-surface-muted border border-border-subtle flex flex-col justify-between"
                     >
                       <span
                         className="font-bold text-[11px] block"
@@ -1346,7 +1199,7 @@ export default function AchievementsView({
 
           <button
             onClick={() => setShowAllBadgesModal(true)}
-            className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-surface hover:bg-surface-elevated border border-border-subtle text-foreground text-xs font-medium transition cursor-pointer self-start sm:self-auto shadow-xs"
+            className="flex items-center gap-2 px-3.5 py-1.5 rounded-md bg-surface hover:bg-surface-elevated border border-border-subtle text-foreground text-xs font-medium transition cursor-pointer self-start sm:self-auto"
           >
             <Trophy className="w-3.5 h-3.5 text-accent" />
             <span>View All Badges ({badges.length})</span>
@@ -1360,14 +1213,14 @@ export default function AchievementsView({
               <div
                 key={b.id}
                 onClick={() => b.unlocked && triggerBadgeCelebration(b)}
-                className={`p-4 rounded-2xl border flex items-start gap-3.5 transition-all ${
+                className={`p-4 rounded-lg border flex items-start gap-3.5 transition-all ${
                   b.unlocked
-                    ? "bg-surface hover:bg-surface-elevated border-border-subtle shadow-xs cursor-pointer hover:border-accent/70 hover:scale-[1.01]"
+                    ? "bg-surface hover:bg-surface-elevated border-border-subtle cursor-pointer hover:border-accent/70 hover:scale-[1.01]"
                     : "bg-surface-muted border-border-subtle/60 opacity-45 grayscale cursor-not-allowed"
                 }`}
               >
                 <div
-                  className={`p-2.5 rounded-xl border shrink-0 ${
+                  className={`p-2.5 rounded-md border shrink-0 ${
                     b.unlocked
                       ? "bg-accent-subtle border-accent-border text-accent"
                       : "bg-surface-muted border-border-subtle text-muted-foreground"
@@ -1407,223 +1260,25 @@ export default function AchievementsView({
         </div>
       </div>
 
-      {/* BADGE CELEBRATION MODAL */}
-      {celebratingBadge && (
-        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in">
-          <div className="bg-surface border border-border-subtle w-full max-w-md rounded-3xl p-6 text-center space-y-4 shadow-xl relative overflow-hidden font-mono">
-            <button
-              onClick={() => setCelebratingBadge(null)}
-              className="absolute top-4 right-4 text-muted-foreground hover:text-foreground p-1.5 rounded-lg bg-surface-muted hover:bg-surface-elevated border border-border-subtle transition cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
+      <BadgeCelebrationModal
+        badge={celebratingBadge}
+        onClose={() => setCelebratingBadge(null)}
+        onReplaySound={playCelebrationSound}
+      />
 
-            {/* Emblem */}
-            <div className="mx-auto w-20 h-20 rounded-3xl bg-accent p-0.5 shadow-md">
-              <div className="w-full h-full bg-surface rounded-[22px] flex items-center justify-center text-accent">
-                {(() => {
-                  const Icon = celebratingBadge.icon;
-                  return <Icon className="w-10 h-10" />;
-                })()}
-              </div>
-            </div>
-
-            <div>
-              <span className="text-[10px] uppercase font-bold tracking-widest text-accent bg-accent-subtle border border-accent/40 px-3 py-1 rounded-full inline-block mb-1.5">
-                {celebratingBadge.tier} Tier Milestone
-              </span>
-              <h3 className="text-xl font-bold text-foreground">
-                {celebratingBadge.title}
-              </h3>
-              <p className="text-xs text-muted-foreground mt-2">
-                {celebratingBadge.desc}
-              </p>
-              <p className="text-[11px] text-muted-foreground italic mt-2 bg-surface-muted p-2.5 rounded-xl border border-border-subtle">
-                &ldquo;{celebratingBadge.lore}&rdquo;
-              </p>
-            </div>
-
-            <div className="flex gap-2 pt-2">
-              <button
-                onClick={() => {
-                  playCelebrationSound();
-                  confetti({
-                    particleCount: 120,
-                    spread: 80,
-                    origin: { y: 0.5 },
-                  });
-                }}
-                className="flex-1 py-2.5 px-4 rounded-xl bg-accent hover:bg-accent-hover text-accent-foreground font-medium text-xs transition flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
-              >
-                <Sparkles className="w-4 h-4" /> Celebrate Again
-              </button>
-              <button
-                onClick={() => setCelebratingBadge(null)}
-                className="py-2.5 px-4 rounded-xl bg-surface-muted hover:bg-surface-elevated text-foreground border border-border-subtle text-xs transition cursor-pointer"
-              >
-                Done
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* VIEW ALL BADGES & ACHIEVEMENTS MODAL */}
-      {showAllBadgesModal && (
-        <div className="fixed inset-0 z-[105] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in">
-          <div className="bg-surface border border-border-subtle w-full max-w-4xl max-h-[90vh] rounded-3xl p-5 sm:p-6 flex flex-col shadow-xl relative overflow-hidden font-mono">
-            {/* Header */}
-            <div className="flex items-center justify-between pb-4 border-b border-border-subtle">
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 bg-accent-subtle border border-accent/30 text-accent rounded-2xl">
-                  <Trophy className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-foreground">
-                    Hall of Achievements & Badges
-                  </h3>
-                  <p className="text-xs text-muted-foreground">
-                    {badges.filter((b) => b.unlocked).length} of {badges.length}{" "}
-                    unlocked (
-                    {Math.round(
-                      (badges.filter((b) => b.unlocked).length /
-                        badges.length) *
-                        100,
-                    )}
-                    % complete)
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => setShowAllBadgesModal(false)}
-                className="p-2 rounded-xl bg-surface-muted hover:bg-surface-elevated text-muted-foreground hover:text-foreground border border-border-subtle transition cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Filter & Search Bar */}
-            <div className="pt-4 pb-2 space-y-3">
-              <div className="flex flex-col sm:flex-row gap-2">
-                <div className="relative flex-1">
-                  <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input
-                    type="text"
-                    placeholder="Search badge name, lore, or tier..."
-                    value={badgeSearchQuery}
-                    onChange={(e) => setBadgeSearchQuery(e.target.value)}
-                    className="w-full bg-surface-muted border border-border-subtle rounded-xl pl-9 pr-3 py-2 text-xs text-foreground placeholder:text-muted-foreground outline-none focus:border-accent"
-                  />
-                </div>
-
-                {/* Status Toggle */}
-                <div className="flex items-center bg-surface-muted p-1 rounded-xl border border-border-subtle self-start sm:self-auto">
-                  {(["all", "unlocked", "locked"] as const).map((s) => (
-                    <button
-                      key={s}
-                      onClick={() => setBadgeStatusFilter(s)}
-                      className={`px-3 py-1 rounded-lg text-xs capitalize transition cursor-pointer ${
-                        badgeStatusFilter === s
-                          ? "bg-surface-elevated text-accent font-medium border border-border-subtle shadow-xs"
-                          : "text-muted-foreground hover:text-foreground"
-                      }`}
-                    >
-                      {s}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Category Filter Pills */}
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-                {["All", "DSA", "Streak", "Focus", "Special"].map((cat) => (
-                  <button
-                    key={cat}
-                    onClick={() => setBadgeCategoryFilter(cat)}
-                    className={`px-3 py-1 rounded-lg text-xs transition cursor-pointer whitespace-nowrap ${
-                      badgeCategoryFilter === cat
-                        ? "bg-accent-subtle text-accent border border-accent/40 font-medium"
-                        : "bg-surface text-muted-foreground border border-border-subtle hover:text-foreground"
-                    }`}
-                  >
-                    {cat}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Badges Grid Scroll Area */}
-            <div className="flex-1 overflow-y-auto pt-4 pr-1 space-y-3 scrollbar-thin scrollbar-thumb-border-subtle max-h-[55vh]">
-              {filteredBadges.length === 0 ? (
-                <div className="text-center py-12 text-muted-foreground text-xs">
-                  No badges found matching your search.
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                  {filteredBadges.map((b) => {
-                    const Icon = b.icon;
-                    return (
-                      <div
-                        key={b.id}
-                        onClick={() => {
-                          if (b.unlocked) {
-                            triggerBadgeCelebration(b);
-                          }
-                        }}
-                        className={`p-4 rounded-2xl border flex items-start gap-3 transition-all ${
-                          b.unlocked
-                            ? "bg-surface hover:bg-surface-elevated border-border-subtle cursor-pointer hover:border-accent/70 hover:scale-[1.01]"
-                            : "bg-surface-muted border-border-subtle opacity-40 grayscale cursor-not-allowed"
-                        }`}
-                      >
-                        <div
-                          className={`p-2.5 rounded-xl border shrink-0 ${
-                            b.unlocked
-                              ? "bg-accent-subtle border-accent-border text-accent"
-                              : "bg-surface-muted border-border-subtle text-muted-foreground"
-                          }`}
-                        >
-                          <Icon className="w-5 h-5" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5">
-                            <h4 className="text-xs font-semibold text-foreground truncate">
-                              {b.title}
-                            </h4>
-                            <span className="text-[9px] px-1.5 py-0.2 rounded bg-surface-muted border border-border-subtle text-muted-foreground">
-                              {b.tier}
-                            </span>
-                          </div>
-                          <p className="text-[11px] text-muted-foreground mt-1 leading-snug">
-                            {b.desc}
-                          </p>
-                          <p className="text-[10px] text-muted-foreground italic mt-1.5 bg-surface-muted/80 p-1.5 rounded-lg border border-border-subtle">
-                            &ldquo;{b.lore}&rdquo;
-                          </p>
-                          <div className="flex items-center justify-between mt-2 pt-1 border-t border-border-subtle">
-                            <span
-                              className={`text-[10px] font-bold ${
-                                b.unlocked
-                                  ? "text-accent"
-                                  : "text-muted-foreground"
-                              }`}
-                            >
-                              {b.unlocked ? "✓ UNLOCKED • CELEBRATE" : "LOCKED"}
-                            </span>
-                            <span className="text-[9px] text-muted-foreground uppercase">
-                              {b.category}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      <AllBadgesModal
+        open={showAllBadgesModal}
+        badges={badges}
+        filteredBadges={filteredBadges}
+        categoryFilter={badgeCategoryFilter}
+        onCategoryFilterChange={setBadgeCategoryFilter}
+        statusFilter={badgeStatusFilter}
+        onStatusFilterChange={setBadgeStatusFilter}
+        searchQuery={badgeSearchQuery}
+        onSearchQueryChange={setBadgeSearchQuery}
+        onSelectBadge={triggerBadgeCelebration}
+        onClose={() => setShowAllBadgesModal(false)}
+      />
     </div>
   );
 }

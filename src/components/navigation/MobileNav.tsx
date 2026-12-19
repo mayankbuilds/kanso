@@ -25,7 +25,7 @@ export default function MobileNav({ activeTab, onTabChange }: MobileNavProps) {
   ] as const;
 
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-surface/95 backdrop-blur-md border-t border-border-subtle px-3 py-2 pb-5 shadow-lg">
+    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-surface border-t border-border-subtle px-2 pt-2 pb-5">
       <div className="flex items-center justify-around">
         {tabs.map((t) => {
           const Icon = t.icon;
@@ -33,14 +33,15 @@ export default function MobileNav({ activeTab, onTabChange }: MobileNavProps) {
           return (
             <button
               key={t.id}
+              type="button"
               onClick={() => onTabChange(t.id)}
-              className={`flex flex-col items-center gap-1 transition px-2 py-1 cursor-pointer ${
+              className={`flex flex-col items-center gap-1 transition-colors px-3 py-1.5 rounded-md cursor-pointer ${
                 isActive
-                  ? "text-accent font-semibold"
+                  ? "text-foreground bg-surface-muted font-medium"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              <Icon className="w-4 h-4" />
+              <Icon className={`w-4 h-4 ${isActive ? "text-accent" : ""}`} />
               <span className="text-[10px] font-mono">{t.label}</span>
             </button>
           );

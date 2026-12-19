@@ -218,9 +218,9 @@ export default function CalendarPicker({
         <button
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
-          className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-mono transition cursor-pointer ${
+          className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-xs font-mono transition-colors cursor-pointer ${
             value
-              ? "bg-surface-elevated border-border-strong text-foreground hover:border-accent"
+              ? "bg-surface border-border-strong text-foreground hover:border-accent"
               : "bg-surface-muted border-border-subtle text-muted-foreground hover:text-foreground hover:border-border-strong"
           }`}
         >
@@ -236,7 +236,7 @@ export default function CalendarPicker({
               onChange("");
             }}
             title="Clear date"
-            className="p-1 text-muted-foreground hover:text-rose-500 transition cursor-pointer"
+            className="p-1 text-muted-foreground hover:text-hard-text transition-colors cursor-pointer"
           >
             <X className="w-3 h-3" />
           </button>
@@ -246,7 +246,7 @@ export default function CalendarPicker({
       {/* Calendar Popover */}
       {isOpen && (
         <div
-          className={`absolute top-full mt-1.5 z-50 w-64 bg-surface border border-border-subtle rounded-2xl p-3 shadow-xl font-mono text-xs animate-in fade-in zoom-in-95 ${
+          className={`absolute top-full mt-1.5 z-50 w-64 bg-surface border border-border-strong rounded-lg p-3 font-mono text-xs ${
             align === "right" ? "right-0" : "left-0"
           }`}
         >
@@ -295,11 +295,11 @@ export default function CalendarPicker({
                   key={cell.dateStr}
                   type="button"
                   onClick={() => handleSelectDay(cell.dateStr)}
-                  className={`h-7 w-7 mx-auto rounded-lg text-xs flex items-center justify-center transition cursor-pointer ${
+                  className={`h-7 w-7 mx-auto rounded-md text-xs flex items-center justify-center transition-colors cursor-pointer tabular-nums ${
                     isSelected
-                      ? "bg-accent text-accent-foreground font-semibold shadow-xs"
+                      ? "bg-accent-primary text-accent-foreground font-semibold"
                       : isToday
-                        ? "bg-surface-muted border border-accent text-accent font-semibold"
+                        ? "bg-surface-muted border border-accent-border text-accent font-semibold"
                         : cell.isCurrentMonth
                           ? "text-foreground hover:bg-surface-muted"
                           : "text-muted-foreground/50 hover:bg-surface-muted/50 hover:text-muted-foreground"
@@ -348,7 +348,7 @@ export default function CalendarPicker({
                     onChange("");
                     setIsOpen(false);
                   }}
-                  className="text-muted-foreground hover:text-rose-500 cursor-pointer transition"
+                  className="text-muted-foreground hover:text-hard-text cursor-pointer transition-colors"
                 >
                   Clear
                 </button>

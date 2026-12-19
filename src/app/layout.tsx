@@ -26,8 +26,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f7f8fa" },
-    { media: "(prefers-color-scheme: dark)", color: "#090909" },
+    { media: "(prefers-color-scheme: light)", color: "#F8F8F9" },
+    { media: "(prefers-color-scheme: dark)", color: "#0B0B0C" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -49,13 +49,14 @@ export default function RootLayout({
               var isDark = savedMode === "dark" || (savedMode === "system" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
               var resolved = isDark ? "dark" : "light";
 
-              var accent = localStorage.getItem("kanso_accent_color") || localStorage.getItem("streakflow_accent_color") || "pine";
+              var accent = localStorage.getItem("kanso_accent_color") || localStorage.getItem("streakflow_accent_color") || "sand";
               if (accent === "emerald") accent = "pine";
               if (accent === "cyan") accent = "ceramic";
               if (accent === "amber") accent = "sand";
               if (accent === "purple" || accent === "rose") accent = "clay";
 
               document.documentElement.className = resolved;
+              document.documentElement.style.colorScheme = resolved;
               document.documentElement.setAttribute("data-theme", resolved);
               document.documentElement.setAttribute("data-theme-preference", savedMode);
               document.documentElement.setAttribute("data-accent", accent);

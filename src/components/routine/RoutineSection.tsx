@@ -16,7 +16,8 @@ import {
 } from "lucide-react";
 import { StudentRoutine } from "@/types";
 import CalendarPicker from "@/components/ui/CalendarPicker";
-import { getLocalDateString } from "@/lib/dateUtils";
+import { getLocalDateString, parseLocalDateString } from "@/lib/dateUtils";
+import { STORAGE_KEYS } from "@/lib/storage/keys";
 
 interface RoutineSectionProps {
   routines: StudentRoutine[];
@@ -95,10 +96,12 @@ export default function RoutineSection({
   // Sorting order toggle
   const [sortByTimeAsc, setSortByTimeAsc] = useState(true);
 
-  // Load custom categories from localStorage
+  // Load custom categories from localStorage (with legacy fallback)
   useEffect(() => {
     if (typeof window !== "undefined") {
-      const saved = localStorage.getItem("streakflow_custom_categories");
+      const saved =
+        localStorage.getItem(STORAGE_KEYS.CUSTOM_CATEGORIES) ||
+        localStorage.getItem("streakflow_custom_categories");
       if (saved) {
         try {
           const parsed = JSON.parse(saved);
@@ -114,7 +117,7 @@ export default function RoutineSection({
     setCategories(newList);
     if (typeof window !== "undefined") {
       localStorage.setItem(
-        "streakflow_custom_categories",
+        STORAGE_KEYS.CUSTOM_CATEGORIES,
         JSON.stringify(newList),
       );
     }
@@ -218,10 +221,10 @@ export default function RoutineSection({
   const formatDateBadge = (dateStr: string) => {
     const today = getTodayDateStr();
     if (dateStr === today) return "Today";
-    const d = new Date(dateStr);
-    const todayD = new Date(today);
+    const d = parseLocalDateString(dateStr);
+    const todayD = parseLocalDateString(today);
     const diffTime = d.getTime() - todayD.getTime();
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
     if (diffDays === 1) return "Tomorrow";
     if (diffDays > 1 && diffDays <= 7) return `In ${diffDays} days`;
     return dateStr;
@@ -266,24 +269,25 @@ export default function RoutineSection({
       : 0;
 
   return (
-    <div className="bg-surface-elevated border border-border-subtle rounded-2xl p-5 sm:p-6 flex flex-col h-full space-y-4 font-mono">
+    <div className="bg-surface border border-border-subtle rounded-lg p-5 flex flex-col h-full space-y-4 font-mono">
       {/* Top Header & View Switcher */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border-subtle">
         <div className="flex items-center gap-2">
           <Clock className="w-4 h-4 text-accent" />
-          <h3 className="text-xs uppercase tracking-wider text-foreground font-bold">
+          <h3 className="text-xs uppercase tracking-wider text-foreground font-semibold">
             Execution Timetable
           </h3>
         </div>
 
         {/* View Switcher Tabs */}
-        <div className="flex items-center gap-1.5 bg-surface-muted p-1 rounded-xl border border-border-subtle text-xs self-start sm:self-auto">
+        <div className="flex items-center gap-1 bg-surface-muted p-0.5 rounded-md border border-border-subtle text-xs self-start sm:self-auto">
           <button
+            type="button"
             onClick={() => setActiveView("daily")}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition cursor-pointer text-xs ${
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded transition-colors cursor-pointer text-xs border tabular-nums ${
               activeView === "daily"
-                ? "bg-surface-elevated text-accent font-bold border border-border-subtle shadow-xs"
-                : "text-muted-foreground hover:text-foreground"
+                ? "bg-surface text-foreground font-semibold border-border-subtle"
+                : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
             <Clock className="w-3.5 h-3.5" />
@@ -291,11 +295,12 @@ export default function RoutineSection({
           </button>
 
           <button
+            type="button"
             onClick={() => setActiveView("upcoming")}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition cursor-pointer text-xs ${
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded transition-colors cursor-pointer text-xs border tabular-nums ${
               activeView === "upcoming"
-                ? "bg-surface-elevated text-accent font-bold border border-border-subtle shadow-xs"
-                : "text-muted-foreground hover:text-foreground"
+                ? "bg-surface text-foreground font-semibold border-border-subtle"
+                : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
             <CalendarDays className="w-3.5 h-3.5" />
@@ -309,8 +314,9 @@ export default function RoutineSection({
         <div className="flex items-center gap-2">
           {/* Arrange by time button */}
           <button
+            type="button"
             onClick={() => setSortByTimeAsc(!sortByTimeAsc)}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-surface-muted hover:bg-surface-hover border border-border-subtle text-xs text-foreground transition cursor-pointer"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-surface-muted hover:bg-surface-hover border border-border-subtle text-xs text-foreground transition-colors cursor-pointer tabular-nums"
             title="Arrange schedule by time (Toggle Sort Order)"
           >
             <ArrowUpDown className="w-3.5 h-3.5 text-accent" />
@@ -319,8 +325,9 @@ export default function RoutineSection({
 
           {/* Manage categories button */}
           <button
+            type="button"
             onClick={() => setShowCategoryManager(true)}
-            className="p-1.5 rounded-xl bg-surface-muted hover:bg-surface-hover border border-border-subtle text-muted-foreground hover:text-foreground transition cursor-pointer"
+            className="p-1.5 rounded-md bg-surface-muted hover:bg-surface-hover border border-border-subtle text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
             title="Manage Categories"
           >
             <Tag className="w-3.5 h-3.5" />
@@ -329,26 +336,27 @@ export default function RoutineSection({
 
         {/* Add Block */}
         <button
+          type="button"
           onClick={() => setShowAdd(!showAdd)}
-          className="flex items-center gap-1.5 px-3.5 py-1.5 bg-accent hover:bg-accent-hover text-accent-foreground text-xs font-bold rounded-xl transition cursor-pointer shadow-xs"
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-accent-primary hover:bg-accent-hover text-accent-foreground text-xs font-semibold rounded-md transition-colors cursor-pointer"
         >
-          <Plus className="w-4 h-4" />
+          <Plus className="w-3.5 h-3.5" />
           <span>{showAdd ? "Cancel" : "Add Routine"}</span>
         </button>
       </div>
 
       {/* PROGRESS BAR FOR DAILY ROUTINE */}
       {activeView === "daily" && dailyRoutines.length > 0 && (
-        <div className="bg-surface-muted border border-border-subtle rounded-xl p-3 space-y-1.5">
-          <div className="flex justify-between text-[11px] text-muted-foreground">
+        <div className="bg-surface-muted border border-border-subtle rounded-md p-3 space-y-1.5">
+          <div className="flex justify-between text-[11px] text-muted-foreground tabular-nums">
             <span>Daily Execution Progress</span>
-            <span className="text-accent font-bold">
+            <span className="text-foreground font-semibold">
               {completedCount} / {dailyRoutines.length} ({progressPct}%)
             </span>
           </div>
-          <div className="h-2 w-full bg-surface-muted rounded-full overflow-hidden border border-border-subtle">
+          <div className="h-1.5 w-full bg-surface rounded-full overflow-hidden border border-border-subtle">
             <div
-              className="h-full bg-accent transition-all duration-500"
+              className="h-full bg-accent transition-all duration-300"
               style={{ width: `${progressPct}%` }}
             />
           </div>
@@ -472,7 +480,7 @@ export default function RoutineSection({
 
           <button
             type="submit"
-            className="w-full bg-accent hover:bg-accent-hover text-accent-foreground text-xs font-medium py-2.5 rounded-xl transition cursor-pointer"
+            className="w-full bg-accent-primary hover:bg-accent-hover text-accent-foreground text-xs font-semibold py-2 rounded-md transition-colors cursor-pointer"
           >
             Save Timetable Block
           </button>
@@ -559,14 +567,16 @@ export default function RoutineSection({
                       </button>
                       <div className="flex gap-2">
                         <button
+                          type="button"
                           onClick={cancelEdit}
-                          className="px-3 py-1 rounded-xl bg-surface-muted hover:bg-surface-hover text-muted-foreground hover:text-foreground text-xs"
+                          className="px-3 py-1 rounded-md bg-surface-muted hover:bg-surface-hover border border-border-subtle text-foreground text-xs cursor-pointer"
                         >
                           Cancel
                         </button>
                         <button
+                          type="button"
                           onClick={handleSaveEdit}
-                          className="px-3.5 py-1 rounded-xl bg-accent hover:bg-accent-hover text-accent-foreground font-medium text-xs shadow-xs"
+                          className="px-3.5 py-1 rounded-md bg-accent-primary hover:bg-accent-hover text-accent-foreground font-semibold text-xs cursor-pointer"
                         >
                           Save
                         </button>
@@ -611,7 +621,7 @@ export default function RoutineSection({
                           {r.title}
                         </h4>
                         {isNow && (
-                          <span className="px-1.5 py-0.2 rounded bg-accent text-accent-foreground text-[9px] font-bold uppercase tracking-wider animate-pulse">
+                          <span className="px-1.5 py-0.5 rounded bg-accent-subtle border border-accent-border text-accent text-[9px] font-semibold uppercase tracking-wider shrink-0">
                             NOW
                           </span>
                         )}
@@ -671,7 +681,7 @@ export default function RoutineSection({
                     evt.is_completed_today
                       ? "bg-surface-muted/40 border-border-subtle opacity-50"
                       : isToday
-                        ? "bg-accent-subtle border-accent/70 shadow-xs"
+                        ? "bg-accent-subtle border-accent-border"
                         : "bg-surface border-border-subtle"
                   }`}
                 >
@@ -750,8 +760,11 @@ export default function RoutineSection({
 
       {/* CATEGORY MANAGER MODAL */}
       {showCategoryManager && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-          <div className="bg-surface border border-border-subtle w-full max-w-md rounded-2xl p-5 sm:p-6 space-y-4 shadow-2xl font-mono">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          style={{ backgroundColor: "var(--overlay-bg)" }}
+        >
+          <div className="bg-surface border border-border-strong w-full max-w-md rounded-lg p-5 space-y-4 font-mono">
             <div className="flex items-center justify-between pb-3 border-b border-border-subtle">
               <span className="text-sm font-bold text-foreground flex items-center gap-2">
                 <Tag className="w-4 h-4 text-accent" /> Category Manager

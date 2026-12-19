@@ -11,6 +11,8 @@ export interface AccentConfig {
   name: string;
   lightHex: string;
   darkHex: string;
+  lightHighlight: string;
+  darkHighlight: string;
   lightSubtle: string;
   darkSubtle: string;
   lightBorder: string;
@@ -24,18 +26,37 @@ export interface AccentConfig {
 
 export const ACCENT_PALETTES: AccentConfig[] = [
   {
+    id: "sand",
+    name: "Amber (Default)",
+    lightHex: "#18181B",
+    darkHex: "#D97706",
+    lightHighlight: "#B45309",
+    darkHighlight: "#F59E0B",
+    lightSubtle: "#FEF3C7",
+    darkSubtle: "rgba(217, 119, 6, 0.14)",
+    lightBorder: "#FDE68A",
+    darkBorder: "rgba(217, 119, 6, 0.35)",
+    lightHover: "#27272A",
+    darkHover: "#B45309",
+    lightForeground: "#FFFFFF",
+    darkForeground: "#09090B",
+    previewBg: "#D97706",
+  },
+  {
     id: "pine",
     name: "Pine",
     lightHex: "#2d5a43",
     darkHex: "#4e9b74",
-    lightSubtle: "rgba(45, 90, 67, 0.08)",
+    lightHighlight: "#234734",
+    darkHighlight: "#5cb387",
+    lightSubtle: "rgba(45, 90, 67, 0.10)",
     darkSubtle: "rgba(78, 155, 116, 0.14)",
-    lightBorder: "rgba(45, 90, 67, 0.22)",
-    darkBorder: "rgba(78, 155, 116, 0.28)",
+    lightBorder: "rgba(45, 90, 67, 0.25)",
+    darkBorder: "rgba(78, 155, 116, 0.32)",
     lightHover: "#234734",
     darkHover: "#5cb387",
-    lightForeground: "#ffffff",
-    darkForeground: "#090909",
+    lightForeground: "#FFFFFF",
+    darkForeground: "#09090B",
     previewBg: "#3e7b5c",
   },
   {
@@ -43,44 +64,33 @@ export const ACCENT_PALETTES: AccentConfig[] = [
     name: "Ceramic",
     lightHex: "#2c6277",
     darkHex: "#5299b5",
-    lightSubtle: "rgba(44, 98, 119, 0.08)",
+    lightHighlight: "#224e5f",
+    darkHighlight: "#63acd0",
+    lightSubtle: "rgba(44, 98, 119, 0.10)",
     darkSubtle: "rgba(82, 153, 181, 0.14)",
-    lightBorder: "rgba(44, 98, 119, 0.22)",
-    darkBorder: "rgba(82, 153, 181, 0.28)",
+    lightBorder: "rgba(44, 98, 119, 0.25)",
+    darkBorder: "rgba(82, 153, 181, 0.32)",
     lightHover: "#224e5f",
     darkHover: "#63acd0",
-    lightForeground: "#ffffff",
-    darkForeground: "#090909",
+    lightForeground: "#FFFFFF",
+    darkForeground: "#09090B",
     previewBg: "#4a8b9f",
-  },
-  {
-    id: "sand",
-    name: "Sand",
-    lightHex: "#826533",
-    darkHex: "#c4a56b",
-    lightSubtle: "rgba(130, 101, 51, 0.08)",
-    darkSubtle: "rgba(196, 165, 107, 0.14)",
-    lightBorder: "rgba(130, 101, 51, 0.22)",
-    darkBorder: "rgba(196, 165, 107, 0.28)",
-    lightHover: "#6d5429",
-    darkHover: "#d2b781",
-    lightForeground: "#ffffff",
-    darkForeground: "#090909",
-    previewBg: "#a8884d",
   },
   {
     id: "clay",
     name: "Clay",
     lightHex: "#8a493a",
     darkHex: "#c2705e",
-    lightSubtle: "rgba(138, 73, 58, 0.08)",
+    lightHighlight: "#733c2f",
+    darkHighlight: "#ce8170",
+    lightSubtle: "rgba(138, 73, 58, 0.10)",
     darkSubtle: "rgba(194, 112, 94, 0.14)",
-    lightBorder: "rgba(138, 73, 58, 0.22)",
-    darkBorder: "rgba(194, 112, 94, 0.28)",
+    lightBorder: "rgba(138, 73, 58, 0.25)",
+    darkBorder: "rgba(194, 112, 94, 0.32)",
     lightHover: "#733c2f",
     darkHover: "#ce8170",
-    lightForeground: "#ffffff",
-    darkForeground: "#090909",
+    lightForeground: "#FFFFFF",
+    darkForeground: "#09090B",
     previewBg: "#a65d4b",
   },
 ];
@@ -163,6 +173,8 @@ export function applyTheme(
     ACCENT_PALETTES.find((p) => p.id === normalizedAccent) || ACCENT_PALETTES[0];
 
   const accentHex = resolvedMode === "dark" ? found.darkHex : found.lightHex;
+  const accentHighlight =
+    resolvedMode === "dark" ? found.darkHighlight : found.lightHighlight;
   const accentSubtle =
     resolvedMode === "dark" ? found.darkSubtle : found.lightSubtle;
   const accentBorder =
@@ -172,7 +184,9 @@ export function applyTheme(
   const accentForeground =
     resolvedMode === "dark" ? found.darkForeground : found.lightForeground;
 
+  root.style.setProperty("color-scheme", resolvedMode);
   root.style.setProperty("--theme-accent", accentHex);
+  root.style.setProperty("--theme-accent-highlight", accentHighlight);
   root.style.setProperty("--theme-accent-subtle", accentSubtle);
   root.style.setProperty("--theme-accent-border", accentBorder);
   root.style.setProperty("--theme-accent-hover", accentHover);
@@ -224,7 +238,7 @@ export function getInitialTheme(): {
   const rawAccent =
     localStorage.getItem(STORAGE_KEYS.ACCENT_COLOR) ||
     localStorage.getItem("streakflow_accent_color");
-  const accent = normalizeAccent(rawAccent);
+  const accent = rawAccent ? normalizeAccent(rawAccent) : "sand";
 
   const resolvedMode = resolveThemeMode(mode);
 
